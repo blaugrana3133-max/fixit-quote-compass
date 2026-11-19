@@ -10,33 +10,206 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AProposRouteImport } from './routes/a-propos'
+import { Route as CguRouteImport } from './routes/cgu'
+import { Route as CommentCaMarcheRouteImport } from './routes/comment-ca-marche'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as DevisRouteImport } from './routes/devis'
+import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as ReparationsRouteImport } from './routes/reparations'
+import { Route as TarifsRouteImport } from './routes/tarifs'
+import { Route as TrouverUnReparateurRouteImport } from './routes/trouver-un-reparateur'
+import { Route as ReprendreDevisTokenRouteImport } from './routes/reprendre-devis.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AProposRoute = AProposRouteImport.update({
+  id: '/a-propos',
+  path: '/a-propos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CguRoute = CguRouteImport.update({
+  id: '/cgu',
+  path: '/cgu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommentCaMarcheRoute = CommentCaMarcheRouteImport.update({
+  id: '/comment-ca-marche',
+  path: '/comment-ca-marche',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevisRoute = DevisRouteImport.update({
+  id: '/devis',
+  path: '/devis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
+  id: '/mentions-legales',
+  path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReparationsRoute = ReparationsRouteImport.update({
+  id: '/reparations',
+  path: '/reparations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TarifsRoute = TarifsRouteImport.update({
+  id: '/tarifs',
+  path: '/tarifs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrouverUnReparateurRoute = TrouverUnReparateurRouteImport.update({
+  id: '/trouver-un-reparateur',
+  path: '/trouver-un-reparateur',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReprendreDevisTokenRoute = ReprendreDevisTokenRouteImport.update({
+  id: '/reprendre-devis/$token',
+  path: '/reprendre-devis/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
+  '/cgu': typeof CguRoute
+  '/comment-ca-marche': typeof CommentCaMarcheRoute
+  '/confidentialite': typeof ConfidentialiteRoute
+  '/connexion': typeof ConnexionRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/devis': typeof DevisRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
+  '/reparations': typeof ReparationsRoute
+  '/tarifs': typeof TarifsRoute
+  '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
+  '/cgu': typeof CguRoute
+  '/comment-ca-marche': typeof CommentCaMarcheRoute
+  '/confidentialite': typeof ConfidentialiteRoute
+  '/connexion': typeof ConnexionRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/devis': typeof DevisRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
+  '/reparations': typeof ReparationsRoute
+  '/tarifs': typeof TarifsRoute
+  '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
+  '/cgu': typeof CguRoute
+  '/comment-ca-marche': typeof CommentCaMarcheRoute
+  '/confidentialite': typeof ConfidentialiteRoute
+  '/connexion': typeof ConnexionRoute
+  '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
+  '/devis': typeof DevisRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
+  '/reparations': typeof ReparationsRoute
+  '/tarifs': typeof TarifsRoute
+  '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/a-propos'
+    | '/cgu'
+    | '/comment-ca-marche'
+    | '/confidentialite'
+    | '/connexion'
+    | '/contact'
+    | '/cookies'
+    | '/devis'
+    | '/mentions-legales'
+    | '/reparations'
+    | '/tarifs'
+    | '/trouver-un-reparateur'
+    | '/reprendre-devis/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/a-propos'
+    | '/cgu'
+    | '/comment-ca-marche'
+    | '/confidentialite'
+    | '/connexion'
+    | '/contact'
+    | '/cookies'
+    | '/devis'
+    | '/mentions-legales'
+    | '/reparations'
+    | '/tarifs'
+    | '/trouver-un-reparateur'
+    | '/reprendre-devis/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/a-propos'
+    | '/cgu'
+    | '/comment-ca-marche'
+    | '/confidentialite'
+    | '/connexion'
+    | '/contact'
+    | '/cookies'
+    | '/devis'
+    | '/mentions-legales'
+    | '/reparations'
+    | '/tarifs'
+    | '/trouver-un-reparateur'
+    | '/reprendre-devis/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AProposRoute: typeof AProposRoute
+  CguRoute: typeof CguRoute
+  CommentCaMarcheRoute: typeof CommentCaMarcheRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
+  ConnexionRoute: typeof ConnexionRoute
+  ContactRoute: typeof ContactRoute
+  CookiesRoute: typeof CookiesRoute
+  DevisRoute: typeof DevisRoute
+  MentionsLegalesRoute: typeof MentionsLegalesRoute
+  ReparationsRoute: typeof ReparationsRoute
+  TarifsRoute: typeof TarifsRoute
+  TrouverUnReparateurRoute: typeof TrouverUnReparateurRoute
+  ReprendreDevisTokenRoute: typeof ReprendreDevisTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +221,115 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/a-propos': {
+      id: '/a-propos'
+      path: '/a-propos'
+      fullPath: '/a-propos'
+      preLoaderRoute: typeof AProposRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cgu': {
+      id: '/cgu'
+      path: '/cgu'
+      fullPath: '/cgu'
+      preLoaderRoute: typeof CguRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comment-ca-marche': {
+      id: '/comment-ca-marche'
+      path: '/comment-ca-marche'
+      fullPath: '/comment-ca-marche'
+      preLoaderRoute: typeof CommentCaMarcheRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/devis': {
+      id: '/devis'
+      path: '/devis'
+      fullPath: '/devis'
+      preLoaderRoute: typeof DevisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mentions-legales': {
+      id: '/mentions-legales'
+      path: '/mentions-legales'
+      fullPath: '/mentions-legales'
+      preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reparations': {
+      id: '/reparations'
+      path: '/reparations'
+      fullPath: '/reparations'
+      preLoaderRoute: typeof ReparationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tarifs': {
+      id: '/tarifs'
+      path: '/tarifs'
+      fullPath: '/tarifs'
+      preLoaderRoute: typeof TarifsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trouver-un-reparateur': {
+      id: '/trouver-un-reparateur'
+      path: '/trouver-un-reparateur'
+      fullPath: '/trouver-un-reparateur'
+      preLoaderRoute: typeof TrouverUnReparateurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reprendre-devis/$token': {
+      id: '/reprendre-devis/$token'
+      path: '/reprendre-devis/$token'
+      fullPath: '/reprendre-devis/$token'
+      preLoaderRoute: typeof ReprendreDevisTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AProposRoute: AProposRoute,
+  CguRoute: CguRoute,
+  CommentCaMarcheRoute: CommentCaMarcheRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
+  ConnexionRoute: ConnexionRoute,
+  ContactRoute: ContactRoute,
+  CookiesRoute: CookiesRoute,
+  DevisRoute: DevisRoute,
+  MentionsLegalesRoute: MentionsLegalesRoute,
+  ReparationsRoute: ReparationsRoute,
+  TarifsRoute: TarifsRoute,
+  TrouverUnReparateurRoute: TrouverUnReparateurRoute,
+  ReprendreDevisTokenRoute: ReprendreDevisTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

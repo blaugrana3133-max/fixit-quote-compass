@@ -1,0 +1,14 @@
+# RepairNow — roadmap
+- [x] Socle technique + design system (logo, couleurs, typo, navigation, pied de page)
+- [x] Accueil
+- [x] Demande de devis en 7 étapes, enregistrée en base avec photos + confirmation client
+- [ ] Autres pages publiques (catégories, blog, juridique, FAQ...) — phase 1 restante
+- [ ] Comptes et espaces client / réparateur / admin — phases 2-4
+- [x] Sauvegarde et reprise du devis en cours
+- [x] Test mobile du tunnel, navigation clavier, messages de validation
+- [x] Indicateur « brouillon enregistré » / échec de sauvegarde
+- [x] Lien de reprise à usage unique avec expiration
+- [x] Tests de régression (reprise, mobile, clavier, validations)
+- [x] Parcours « lien expiré » + demande sécurisée d'un nouveau lien
+- [x] Limite de tentatives de reprise + jetons stockés hachés
+- [x] Journal d'événements (sauvegarde, reprise, expiration) sans données sensibles

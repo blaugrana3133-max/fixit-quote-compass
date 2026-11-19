@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+<!-- AGENT-MEMORY:BEGIN -->
+- Public form writes go through createServerFn with zod validation and the admin client loaded inside the handler; tables stay RLS-locked to service_role — keeps anon visitors from reading data.
+- Quote resume tokens are stored only as SHA-256 hashes, single-use and expiring; pure rules live in src/lib/quote-draft.ts with tests in src/test — keeps logic testable without a server.
+- Events log (quote_events) never stores names, emails, tokens or content — privacy.
+- UI strings go through src/lib/i18n.tsx dictionaries — add locales there.
+<!-- AGENT-MEMORY:END -->
