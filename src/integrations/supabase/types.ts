@@ -14,6 +14,112 @@ export type Database = {
   }
   public: {
     Tables: {
+      quote_alert_actions: {
+        Row: {
+          actor_hash: string
+          alert_id: string
+          created_at: string
+          id: string
+          status: string
+        }
+        Insert: {
+          actor_hash: string
+          alert_id: string
+          created_at?: string
+          id?: string
+          status: string
+        }
+        Update: {
+          actor_hash?: string
+          alert_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_alert_actions_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "quote_security_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_alert_occurrences: {
+        Row: {
+          alert_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          alert_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          alert_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_alert_occurrences_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "quote_security_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_audit: {
+        Row: {
+          action: string
+          actor_hash: string
+          created_at: string
+          id: string
+          row_count: number
+        }
+        Insert: {
+          action: string
+          actor_hash: string
+          created_at?: string
+          id?: string
+          row_count?: number
+        }
+        Update: {
+          action?: string
+          actor_hash?: string
+          created_at?: string
+          id?: string
+          row_count?: number
+        }
+        Relationships: []
+      }
+      quote_event_exports: {
+        Row: {
+          actor_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          payload: Json
+        }
+        Insert: {
+          actor_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          payload: Json
+        }
+        Update: {
+          actor_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
       quote_events: {
         Row: {
           created_at: string
@@ -46,6 +152,7 @@ export type Database = {
           failed_attempts: number
           id: string
           replaced_by: string | null
+          revoked_at: string | null
           token_hash: string
           used_at: string | null
         }
@@ -56,6 +163,7 @@ export type Database = {
           failed_attempts?: number
           id?: string
           replaced_by?: string | null
+          revoked_at?: string | null
           token_hash: string
           used_at?: string | null
         }
@@ -66,8 +174,42 @@ export type Database = {
           failed_attempts?: number
           id?: string
           replaced_by?: string | null
+          revoked_at?: string | null
           token_hash?: string
           used_at?: string | null
+        }
+        Relationships: []
+      }
+      quote_security_alerts: {
+        Row: {
+          actor_hash: string
+          created_at: string
+          id: string
+          kind: string
+          occurrences: number
+          severity: string
+          status: string
+          version: number
+        }
+        Insert: {
+          actor_hash: string
+          created_at?: string
+          id?: string
+          kind: string
+          occurrences?: number
+          severity?: string
+          status?: string
+          version?: number
+        }
+        Update: {
+          actor_hash?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          occurrences?: number
+          severity?: string
+          status?: string
+          version?: number
         }
         Relationships: []
       }
@@ -125,15 +267,71 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      quote_alert: {
+        Args: { p_actor: string; p_kind: string }
+        Returns: undefined
+      }
+      quote_alert_apply: {
+        Args: {
+          p_actor: string
+          p_id: string
+          p_status: string
+          p_version: number
+        }
+        Returns: string
+      }
+      quote_alert_detail: { Args: { p_id: string }; Returns: Json }
+      quote_alert_list: { Args: never; Returns: Json }
+      quote_alert_update: {
+        Args: { p_actor: string; p_id: string; p_status: string }
+        Returns: boolean
+      }
+      quote_journal: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_before?: string
+          p_export?: string
+          p_filter?: string
+          p_surface?: string
+        }
+        Returns: Json
+      }
+      quote_record_attempt: { Args: { p_actor: string }; Returns: boolean }
+      quote_retention_cleanup: { Args: never; Returns: number }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "security_reviewer" | "security_operator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -260,6 +458,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "security_reviewer", "security_operator"],
+    },
   },
 } as const

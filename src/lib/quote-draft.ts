@@ -53,10 +53,11 @@ export function isResumeLinkUsable(row: { expires_at: string; used_at: string | 
 
 export const MAX_RESUME_ATTEMPTS = 5;
 
-export type LinkRow = { expires_at: string; used_at: string | null; failed_attempts: number };
-export type LinkState = "usable" | "expired" | "used" | "locked";
+export type LinkRow = { expires_at: string; used_at: string | null; failed_attempts: number; revoked_at?: string | null };
+export type LinkState = "usable" | "expired" | "used" | "locked" | "revoked";
 
 export function linkState(row: LinkRow, now = new Date()): LinkState {
+  if (row.revoked_at) return "revoked";
   if (row.failed_attempts >= MAX_RESUME_ATTEMPTS) return "locked";
   if (row.used_at !== null) return "used";
   if (new Date(row.expires_at).getTime() <= now.getTime()) return "expired";

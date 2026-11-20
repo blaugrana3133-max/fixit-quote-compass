@@ -22,6 +22,20 @@
       "when": 1795053711536,
       "tag": "0002_quote_events_and_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795133915434,
+      "tag": "0003_quote_security_governance",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795133943906,
+      "tag": "0004_quote_alert_concurrency",
+      "breakpoints": true
     }
   ]
 }

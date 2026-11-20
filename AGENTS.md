@@ -34,4 +34,7 @@ use the editor.
 - Quote resume tokens are stored only as SHA-256 hashes, single-use and expiring; pure rules live in src/lib/quote-draft.ts with tests in src/test — keeps logic testable without a server.
 - Events log (quote_events) never stores names, emails, tokens or content — privacy.
 - UI strings go through src/lib/i18n.tsx dictionaries — add locales there.
+- Security journal access goes through server-side role checks and masked allowlist DTOs; database RPCs are service-role-only so visitors cannot bypass audit, export expiry or rate limits.
+- Alert groups retain individual occurrences and status histories; version-checked updates prevent concurrent overwrites and retries target failures only.
+- Retention removes expired journal data daily; every read and stored export also enforces expiry immediately, and local downloaded copies cannot be remotely revoked.
 <!-- AGENT-MEMORY:END -->

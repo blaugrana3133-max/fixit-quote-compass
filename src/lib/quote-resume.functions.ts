@@ -32,13 +32,15 @@ async function issueLink(draft: Draft) {
 
 async function findLink(token: string) {
   const db = await admin();
-  const { data } = await db.from("quote_resume_links").select("id, draft, expires_at, used_at, failed_attempts").eq("token_hash", await sha256(token)).maybeSingle();
+  const { data } = await db.from("quote_resume_links").select("id, draft, expires_at, used_at, failed_attempts, revoked_at").eq("token_hash", await sha256(token)).maybeSingle();
   return data;
 }
 
 export const createResumeLink = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => draftSchema.parse(d))
   .handler(async ({ data }) => {
+    const { resumeGuard } = await import('./security.server');
+    await resumeGuard();
     const link = await issueLink(data);
     await logEvent("draft_saved", link.id, `step:${data.step}`);
     return { token: link.token, expiresAt: link.expiresAt };
@@ -46,18 +48,20 @@ export const createResumeLink = createServerFn({ method: "POST" })
 
 export type RedeemResult =
   | { ok: true; draft: Draft }
-  | { ok: false; reason: "expired" | "used" | "locked" | "invalid" };
+  | { ok: false; reason: "expired" | "used" | "locked" | "invalid" | "revoked" };
 
 export const redeemResumeLink = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
   .handler(async ({ data }): Promise<RedeemResult> => {
+    const { resumeGuard } = await import('./security.server');
+    await resumeGuard();
     const db = await admin();
     const row = await findLink(data.token);
     if (!row) { await logEvent("resume_invalid", null); return { ok: false, reason: "invalid" }; }
     const state = linkState(row);
     if (state !== "usable") { await logEvent(`resume_${state}`, row.id); return { ok: false, reason: state }; }
     // Atomic one-time consumption.
-    const { data: claimed } = await db.from("quote_resume_links").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).select("id");
+    const { data: claimed } = await db.from("quote_resume_links").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString()).lt("failed_attempts",5).select("id");
     if (!claimed?.length) { await logEvent("resume_used", row.id); return { ok: false, reason: "used" }; }
     const parsed = draftSchema.safeParse(row.draft);
     if (!parsed.success) { await logEvent("resume_corrupt", row.id); return { ok: false, reason: "invalid" }; }
@@ -72,9 +76,12 @@ export type RenewResult =
 export const renewResumeLink = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: tokenSchema, email: z.string().trim().email().max(255) }).parse(d))
   .handler(async ({ data }): Promise<RenewResult> => {
+    const { resumeGuard } = await import('./security.server');
+    await resumeGuard();
     const db = await admin();
     const row = await findLink(data.token);
     if (!row) { await logEvent("renew_invalid", null); return { ok: false, reason: "invalid" }; }
+    if (row.revoked_at) return { ok: false, reason: "invalid" };
     if (linkState(row) === "locked") { await logEvent("renew_locked", row.id); return { ok: false, reason: "locked" }; }
     const draft = draftSchema.safeParse(row.draft);
     if (!draft.success) return { ok: false, reason: "invalid" };
@@ -89,4 +96,14 @@ export const renewResumeLink = createServerFn({ method: "POST" })
     await db.from("quote_resume_links").update({ used_at: row.used_at ?? new Date().toISOString(), replaced_by: link.id }).eq("id", row.id);
     await logEvent("renew_success", link.id, `from:${row.id}`);
     return { ok: true, token: link.token, expiresAt: link.expiresAt };
+  });
+
+export const revokeResumeLink = createServerFn({ method: 'POST' })
+  .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const { data: rows, error } = await db.from('quote_resume_links').update({ revoked_at: new Date().toISOString() }).eq('token_hash', await sha256(data.token)).select('id');
+    if (error) throw new Error('Révocation impossible.');
+    if (rows?.[0]) await logEvent('resume_revoked', rows[0].id);
+    return { ok: true };
   });

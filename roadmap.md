@@ -12,3 +12,12 @@
 - [x] Parcours « lien expiré » + demande sécurisée d'un nouveau lien
 - [x] Limite de tentatives de reprise + jetons stockés hachés
 - [x] Journal d'événements (sauvegarde, reprise, expiration) sans données sensibles
+- [ ] Rétention, accès restreint, alertes, audit et export masqué du journal
+- [ ] Envoi du lien de reprise par e-mail, usage unique, 72 h et révocation immédiate
+- [ ] Tests de bout en bout des liens et suivi/réessai des échecs e-mail — domaine d’envoi requis
+- [ ] Interface d’administration des alertes et de l’audit masqués
+- [ ] Statuts, historique masqué, rôles lecture/traitement, sévérité et regroupement traçable des alertes
+- [ ] Tests de confidentialité des filtres et détails d’administration
+- [ ] Traitement groupé avec historiques individuels, filtres sévérité/volume et navigation entre alertes similaires
+- [ ] Confirmation groupée, résultats individuels, relance des échecs et détection des changements concurrents
+- [ ] Compteurs en direct et bilan CSV masqué des actions groupées

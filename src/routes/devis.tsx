@@ -13,7 +13,9 @@ import { repairRequestSchema, submitRepairRequest } from "@/lib/repair-requests.
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { DRAFT_KEY, isDraftEmpty, parseDraft, saveDraft, type Draft, type SaveStatus } from "@/lib/quote-draft";
-import { createResumeLink } from "@/lib/quote-resume.functions";
+import { createResumeLink, revokeResumeLink } from "@/lib/quote-resume.functions";
+import { useServerFn } from '@tanstack/react-start';
+import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute("/devis")({
   head: () => ({
@@ -33,6 +35,7 @@ const MAX_PHOTOS = 5;
 type Errors = Partial<Record<"category" | "brand" | "model" | "issue" | "description" | "fullName" | "email" | "phone" | "city" | "postalCode", string | undefined>>;
 
 function QuotePage() {
+  const {t}=useI18n(); const createLink=useServerFn(createResumeLink); const revokeLink=useServerFn(revokeResumeLink);
   const [step, setStep] = useState(0);
   const [category, setCategory] = useState("");
   const [brand, setBrand] = useState("");
@@ -77,7 +80,7 @@ function QuotePage() {
   async function makeResumeLink() {
     setCreatingLink(true);
     try {
-      const r = await createResumeLink({ data: draft });
+      const r = await createLink({ data: draft });
       setResumeLink({ url: `${window.location.origin}/reprendre-devis/${r.token}`, expiresAt: r.expiresAt });
     } catch { toast.error("Le lien de reprise n'a pas pu être créé. Réessayez."); }
     finally { setCreatingLink(false); }
@@ -180,6 +183,7 @@ function QuotePage() {
             <Button type="button" variant="outline" size="icon" aria-label="Copier le lien" onClick={() => navigator.clipboard.writeText(resumeLink.url).then(() => toast.success("Lien copié"), () => toast.error("Copie impossible, sélectionnez le lien"))}><Copy /></Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Conservez-le : il permet de retrouver votre demande sur n'importe quel appareil.</p>
+          <Button variant="destructive" size="sm" className="mt-3" onClick={async()=>{try{const token=resumeLink.url.split('/').pop();if(!token)return;await revokeLink({data:{token}});setResumeLink(null);toast.success(t('security.revoked'));}catch{toast.error(t('security.error'));}}>{t('security.revoke')}</Button>
         </div>
       )}
       <Progress value={((step + 1) / 7) * 100} className="mt-4 h-2" />

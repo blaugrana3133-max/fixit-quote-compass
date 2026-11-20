@@ -15,6 +15,7 @@ export const Route = createFileRoute("/reprendre-devis/$token")({
 });
 
 const MESSAGES = {
+  revoked: "Ce lien a été révoqué. Il ne peut plus être utilisé ni renouvelé.",
   expired: "Ce lien de reprise a expiré (validité 72 heures).",
   used: "Ce lien a déjà été utilisé. Chaque lien ne fonctionne qu'une seule fois.",
   locked: "Trop de tentatives incorrectes : ce lien est bloqué pour protéger votre demande.",
