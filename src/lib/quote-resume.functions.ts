@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { draftSchema, emailsMatch, linkState, RESUME_TTL_HOURS, type Draft } from "./quote-draft";
+import { draftSchema, linkState, RESUME_TTL_HOURS, type Draft } from "./quote-draft";
 
 const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -71,7 +71,7 @@ export const redeemResumeLink = createServerFn({ method: "POST" })
 
 export type RenewResult =
   | { ok: true; token: string; expiresAt: string }
-  | { ok: false; reason: "mismatch" | "locked" | "invalid"; attemptsLeft?: number };
+  | { ok: false; reason: "mismatch" | "locked" | "invalid"; attemptsLeft?: number | undefined };
 
 export const renewResumeLink = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: tokenSchema, email: z.string().trim().email().max(255) }).parse(d))
@@ -79,31 +79,18 @@ export const renewResumeLink = createServerFn({ method: "POST" })
     const { resumeGuard } = await import('./security.server');
     await resumeGuard();
     const db = await admin();
-    const row = await findLink(data.token);
-    if (!row) { await logEvent("renew_invalid", null); return { ok: false, reason: "invalid" }; }
-    if (row.revoked_at) return { ok: false, reason: "invalid" };
-    if (linkState(row) === "locked") { await logEvent("renew_locked", row.id); return { ok: false, reason: "locked" }; }
-    const draft = draftSchema.safeParse(row.draft);
-    if (!draft.success) return { ok: false, reason: "invalid" };
-    if (!emailsMatch(draft.data.contact.email, data.email)) {
-      const attempts = row.failed_attempts + 1;
-      await db.from("quote_resume_links").update({ failed_attempts: attempts }).eq("id", row.id);
-      await logEvent("renew_failed", row.id, `attempt:${attempts}`);
-      const left = Math.max(0, 5 - attempts);
-      return left === 0 ? { ok: false, reason: "locked" } : { ok: false, reason: "mismatch", attemptsLeft: left };
-    }
-    const link = await issueLink(draft.data);
-    await db.from("quote_resume_links").update({ used_at: row.used_at ?? new Date().toISOString(), replaced_by: link.id }).eq("id", row.id);
-    await logEvent("renew_success", link.id, `from:${row.id}`);
-    return { ok: true, token: link.token, expiresAt: link.expiresAt };
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');
+    const r=await db.rpc('quote_renew_atomic',{p_hash:await sha256(data.token),p_new_hash:await sha256(token),p_email:data.email});
+    if(r.error) throw new Error('Renouvellement indisponible.');
+    const result=z.discriminatedUnion('ok',[z.object({ok:z.literal(true),expiresAt:z.string()}),z.object({ok:z.literal(false),reason:z.enum(['mismatch','locked','invalid']),attemptsLeft:z.number().optional()})]).parse(r.data);
+    return result.ok ? {...result,token} : result;
   });
 
 export const revokeResumeLink = createServerFn({ method: 'POST' })
   .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
   .handler(async ({ data }) => {
     const db = await admin();
-    const { data: rows, error } = await db.from('quote_resume_links').update({ revoked_at: new Date().toISOString() }).eq('token_hash', await sha256(data.token)).select('id');
-    if (error) throw new Error('Révocation impossible.');
-    if (rows?.[0]) await logEvent('resume_revoked', rows[0].id);
+    const {error}=await db.rpc('quote_revoke_atomic',{p_hash:await sha256(data.token)});
+    if(error)throw new Error('Révocation impossible.');
     return { ok: true };
   });

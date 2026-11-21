@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/cookies")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Politique relative aux cookies — RepairNow" },
       { name: "description", content: "Document à compléter et à faire valider avant la mise en ligne." },
       { property: "og:title", content: "Politique relative aux cookies — RepairNow" },

@@ -9,7 +9,7 @@ import { redeemResumeLink, renewResumeLink } from "@/lib/quote-resume.functions"
 import { DRAFT_KEY } from "@/lib/quote-draft";
 
 export const Route = createFileRoute("/reprendre-devis/$token")({
-  head: () => ({ meta: [{ title: "Reprendre ma demande de devis — RepairNow" }, { name: "robots", content: "noindex" }, { name: "description", content: "Reprise sécurisée d'une demande de devis." }, { property: "og:title", content: "Reprendre ma demande — RepairNow" }, { property: "og:description", content: "Reprise sécurisée d'une demande de devis." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },{ title: "Reprendre ma demande de devis — RepairNow" }, { name: "robots", content: "noindex" }, { name: "description", content: "Reprise sécurisée d'une demande de devis." }, { property: "og:title", content: "Reprendre ma demande — RepairNow" }, { property: "og:description", content: "Reprise sécurisée d'une demande de devis." }] }),
   ssr: false,
   component: Resume,
 });

@@ -12,12 +12,19 @@
 - [x] Parcours « lien expiré » + demande sécurisée d'un nouveau lien
 - [x] Limite de tentatives de reprise + jetons stockés hachés
 - [x] Journal d'événements (sauvegarde, reprise, expiration) sans données sensibles
-- [ ] Rétention, accès restreint, alertes, audit et export masqué du journal
+- [x] Rétention, accès restreint, alertes, audit et export masqué du journal
 - [ ] Envoi du lien de reprise par e-mail, usage unique, 72 h et révocation immédiate
 - [ ] Tests de bout en bout des liens et suivi/réessai des échecs e-mail — domaine d’envoi requis
-- [ ] Interface d’administration des alertes et de l’audit masqués
-- [ ] Statuts, historique masqué, rôles lecture/traitement, sévérité et regroupement traçable des alertes
-- [ ] Tests de confidentialité des filtres et détails d’administration
-- [ ] Traitement groupé avec historiques individuels, filtres sévérité/volume et navigation entre alertes similaires
-- [ ] Confirmation groupée, résultats individuels, relance des échecs et détection des changements concurrents
-- [ ] Compteurs en direct et bilan CSV masqué des actions groupées
+- [x] Interface d’administration des alertes et de l’audit masqués
+- [x] Statuts, historique masqué, rôles lecture/traitement, sévérité et regroupement traçable des alertes
+- [x] Tests de confidentialité des filtres et détails d’administration
+- [x] Traitement groupé avec historiques individuels, filtres sévérité/volume et navigation entre alertes similaires
+- [x] Confirmation groupée, résultats individuels, relance des échecs et détection des changements concurrents
+- [x] Compteurs en direct et bilan CSV masqué des actions groupées
+- [x] Tests des droits de chaque rôle et audit daté avec rôle et résultat
+- [x] Filtres d’audit rôle/période/action/résultat/recherche et CSV filtré
+- [x] Alertes des refus répétés et historique des attributions/révocations de rôles
+- [x] Seuil et fenêtre configurables des refus, audit déclencheur lié aux alertes
+- [x] Assignation masquée, historique des responsables, rappels configurables et commentaire obligatoire de résolution
+- [ ] Vérifications supplémentaires de bout en bout (rôles refusés, expiration/révocation et conflits) — crédits épuisés
+- [ ] Premier administrateur réel — compte à préciser

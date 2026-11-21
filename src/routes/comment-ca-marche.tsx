@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/comment-ca-marche")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Comment ça marche — RepairNow" },
       { name: "description", content: "Décrivez votre panne, recevez des devis de réparateurs vérifiés, choisissez librement." },
       { property: "og:title", content: "Comment ça marche — RepairNow" },

@@ -19,7 +19,7 @@ import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute("/devis")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Demander un devis de réparation gratuit — RepairNow" },
       { name: "description", content: "Décrivez votre appareil et sa panne en 7 étapes, ajoutez des photos et recevez des devis de réparateurs vérifiés." },
       { property: "og:title", content: "Demande de devis gratuit — RepairNow" },
@@ -183,7 +183,7 @@ function QuotePage() {
             <Button type="button" variant="outline" size="icon" aria-label="Copier le lien" onClick={() => navigator.clipboard.writeText(resumeLink.url).then(() => toast.success("Lien copié"), () => toast.error("Copie impossible, sélectionnez le lien"))}><Copy /></Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Conservez-le : il permet de retrouver votre demande sur n'importe quel appareil.</p>
-          <Button variant="destructive" size="sm" className="mt-3" onClick={async()=>{try{const token=resumeLink.url.split('/').pop();if(!token)return;await revokeLink({data:{token}});setResumeLink(null);toast.success(t('security.revoked'));}catch{toast.error(t('security.error'));}}>{t('security.revoke')}</Button>
+          <Button variant="destructive" size="sm" className="mt-3" onClick={async()=>{try{const token=resumeLink.url.split('/').pop();if(!token)return;await revokeLink({data:{token}});setResumeLink(null);toast.success(t('security.revoked'));}catch{toast.error(t('security.error'));}}}>{t('security.revoke')}</Button>
         </div>
       )}
       <Progress value={((step + 1) / 7) * 100} className="mt-4 h-2" />

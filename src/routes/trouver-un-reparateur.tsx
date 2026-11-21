@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/trouver-un-reparateur")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Trouver un réparateur près de chez vous — RepairNow" },
       { name: "description", content: "Recherche par ville, code postal, catégorie et marque." },
       { property: "og:title", content: "Trouver un réparateur près de chez vous — RepairNow" },

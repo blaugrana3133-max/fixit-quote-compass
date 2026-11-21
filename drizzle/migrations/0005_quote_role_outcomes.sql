@@ -1,0 +1,12 @@
+ALTER TABLE public.quote_audit ADD COLUMN role text NOT NULL DEFAULT 'system';
+ALTER TABLE public.quote_audit ADD COLUMN result text NOT NULL DEFAULT 'success';
+CREATE TABLE public.quote_batch_results(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),created_at timestamptz NOT NULL DEFAULT now(), actor_hash text NOT NULL, alert_id uuid NOT NULL, status text NOT NULL,result text NOT NULL);
+GRANT ALL ON public.quote_batch_results TO service_role;
+ALTER TABLE public.quote_batch_results ENABLE ROW LEVEL SECURITY;
+CREATE INDEX ON public.quote_batch_results(actor_hash,created_at);
+CREATE FUNCTION public.quote_batch_export(p_actor text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=public AS $$ SELECT coalesce(jsonb_agg(jsonb_build_object('at',created_at,'event','batch_result','id',alert_id,'status',status,'result',result)),'[]'::jsonb) FROM (SELECT * FROM public.quote_batch_results WHERE actor_hash=p_actor AND created_at>now()-interval '90 days' ORDER BY created_at DESC LIMIT 100) s $$;
+REVOKE ALL ON FUNCTION public.quote_batch_export(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.quote_batch_export(text) TO service_role;
+CREATE FUNCTION public.quote_batch_retention() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN DELETE FROM public.quote_batch_results WHERE created_at<=now()-interval '90 days'; RETURN NEW; END $$;
+CREATE TRIGGER quote_batch_retention AFTER INSERT ON public.quote_audit FOR EACH STATEMENT EXECUTE FUNCTION public.quote_batch_retention();
+REVOKE ALL ON FUNCTION public.quote_batch_retention() FROM PUBLIC,anon,authenticated;

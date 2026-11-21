@@ -18,6 +18,8 @@ export type Database = {
         Row: {
           actor_hash: string
           alert_id: string
+          assignee_hash: string | null
+          comment_code: string | null
           created_at: string
           id: string
           status: string
@@ -25,6 +27,8 @@ export type Database = {
         Insert: {
           actor_hash: string
           alert_id: string
+          assignee_hash?: string | null
+          comment_code?: string | null
           created_at?: string
           id?: string
           status: string
@@ -32,6 +36,8 @@ export type Database = {
         Update: {
           actor_hash?: string
           alert_id?: string
+          assignee_hash?: string | null
+          comment_code?: string | null
           created_at?: string
           id?: string
           status?: string
@@ -42,6 +48,42 @@ export type Database = {
             columns: ["alert_id"]
             isOneToOne: false
             referencedRelation: "quote_security_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_alert_audit_links: {
+        Row: {
+          alert_id: string
+          audit_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          alert_id: string
+          audit_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          alert_id?: string
+          audit_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_alert_audit_links_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "quote_security_alerts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_alert_audit_links_audit_id_fkey"
+            columns: ["audit_id"]
+            isOneToOne: false
+            referencedRelation: "quote_audit"
             referencedColumns: ["id"]
           },
         ]
@@ -78,6 +120,8 @@ export type Database = {
           actor_hash: string
           created_at: string
           id: string
+          result: string
+          role: string
           row_count: number
         }
         Insert: {
@@ -85,6 +129,8 @@ export type Database = {
           actor_hash: string
           created_at?: string
           id?: string
+          result?: string
+          role?: string
           row_count?: number
         }
         Update: {
@@ -92,7 +138,39 @@ export type Database = {
           actor_hash?: string
           created_at?: string
           id?: string
+          result?: string
+          role?: string
           row_count?: number
+        }
+        Relationships: []
+      }
+      quote_batch_results: {
+        Row: {
+          actor_hash: string
+          alert_id: string
+          batch_id: string | null
+          created_at: string
+          id: string
+          result: string
+          status: string
+        }
+        Insert: {
+          actor_hash: string
+          alert_id: string
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          result: string
+          status: string
+        }
+        Update: {
+          actor_hash?: string
+          alert_id?: string
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          result?: string
+          status?: string
         }
         Relationships: []
       }
@@ -183,6 +261,7 @@ export type Database = {
       quote_security_alerts: {
         Row: {
           actor_hash: string
+          assignee: string | null
           created_at: string
           id: string
           kind: string
@@ -193,6 +272,7 @@ export type Database = {
         }
         Insert: {
           actor_hash: string
+          assignee?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -203,6 +283,7 @@ export type Database = {
         }
         Update: {
           actor_hash?: string
+          assignee?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -210,6 +291,59 @@ export type Database = {
           severity?: string
           status?: string
           version?: number
+        }
+        Relationships: []
+      }
+      quote_security_notifications: {
+        Row: {
+          alert_id: string
+          created_at: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          alert_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          alert_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_security_notifications_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "quote_security_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_security_settings: {
+        Row: {
+          denied_threshold: number
+          id: number
+          reminder_hours: number
+          window_minutes: number
+        }
+        Insert: {
+          denied_threshold?: number
+          id?: number
+          reminder_hours?: number
+          window_minutes?: number
+        }
+        Update: {
+          denied_threshold?: number
+          id?: number
+          reminder_hours?: number
+          window_minutes?: number
         }
         Relationships: []
       }
@@ -297,6 +431,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      quote_admin_notifications: { Args: { p_user: string }; Returns: Json }
       quote_alert: {
         Args: { p_actor: string; p_kind: string }
         Returns: undefined
@@ -310,11 +445,41 @@ export type Database = {
         }
         Returns: string
       }
+      quote_alert_assign: {
+        Args: {
+          p_actor?: string
+          p_assignee?: string
+          p_id: string
+          p_role?: string
+          p_version?: number
+        }
+        Returns: string
+      }
       quote_alert_detail: { Args: { p_id: string }; Returns: Json }
       quote_alert_list: { Args: never; Returns: Json }
+      quote_alert_resolve: {
+        Args: {
+          p_actor: string
+          p_comment: string
+          p_id: string
+          p_role: string
+          p_status: string
+          p_version: number
+        }
+        Returns: string
+      }
       quote_alert_update: {
         Args: { p_actor: string; p_id: string; p_status: string }
         Returns: boolean
+      }
+      quote_batch_export: { Args: { p_actor: string }; Returns: Json }
+      quote_denied: {
+        Args: { p_actor: string; p_role: string }
+        Returns: undefined
+      }
+      quote_filtered_export: {
+        Args: { p_actor: string; p_rows: Json; p_surface: string }
+        Returns: Json
       }
       quote_journal: {
         Args: {
@@ -328,7 +493,13 @@ export type Database = {
         Returns: Json
       }
       quote_record_attempt: { Args: { p_actor: string }; Returns: boolean }
+      quote_renew_atomic: {
+        Args: { p_email: string; p_hash: string; p_new_hash: string }
+        Returns: Json
+      }
       quote_retention_cleanup: { Args: never; Returns: number }
+      quote_revoke_atomic: { Args: { p_hash: string }; Returns: undefined }
+      quote_security_reminders: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "security_reviewer" | "security_operator"

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as CguRouteImport } from './routes/cgu'
 import { Route as CommentCaMarcheRouteImport } from './routes/comment-ca-marche'
@@ -22,11 +23,16 @@ import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as ReparationsRouteImport } from './routes/reparations'
 import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as TrouverUnReparateurRouteImport } from './routes/trouver-un-reparateur'
+import { Route as AuthenticatedAdminSecuriteRouteImport } from './routes/_authenticated/admin-securite'
 import { Route as ReprendreDevisTokenRouteImport } from './routes/reprendre-devis.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AProposRoute = AProposRouteImport.update({
@@ -89,6 +95,12 @@ const TrouverUnReparateurRoute = TrouverUnReparateurRouteImport.update({
   path: '/trouver-un-reparateur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminSecuriteRoute =
+  AuthenticatedAdminSecuriteRouteImport.update({
+    id: '/admin-securite',
+    path: '/admin-securite',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ReprendreDevisTokenRoute = ReprendreDevisTokenRouteImport.update({
   id: '/reprendre-devis/$token',
   path: '/reprendre-devis/$token',
@@ -109,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRoutesByTo {
@@ -125,11 +138,13 @@ export interface FileRoutesByTo {
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/a-propos': typeof AProposRoute
   '/cgu': typeof CguRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
@@ -142,6 +157,7 @@ export interface FileRoutesById {
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
+  '/_authenticated/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/reprendre-devis/$token': typeof ReprendreDevisTokenRoute
 }
 export interface FileRouteTypes {
@@ -160,6 +176,7 @@ export interface FileRouteTypes {
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
+    | '/admin-securite'
     | '/reprendre-devis/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -176,10 +193,12 @@ export interface FileRouteTypes {
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
+    | '/admin-securite'
     | '/reprendre-devis/$token'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/a-propos'
     | '/cgu'
     | '/comment-ca-marche'
@@ -192,11 +211,13 @@ export interface FileRouteTypes {
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
+    | '/_authenticated/admin-securite'
     | '/reprendre-devis/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AProposRoute: typeof AProposRoute
   CguRoute: typeof CguRoute
   CommentCaMarcheRoute: typeof CommentCaMarcheRoute
@@ -219,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/a-propos': {
@@ -305,6 +333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrouverUnReparateurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin-securite': {
+      id: '/_authenticated/admin-securite'
+      path: '/admin-securite'
+      fullPath: '/admin-securite'
+      preLoaderRoute: typeof AuthenticatedAdminSecuriteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/reprendre-devis/$token': {
       id: '/reprendre-devis/$token'
       path: '/reprendre-devis/$token'
@@ -315,8 +350,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminSecuriteRoute: typeof AuthenticatedAdminSecuriteRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminSecuriteRoute: AuthenticatedAdminSecuriteRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AProposRoute: AProposRoute,
   CguRoute: CguRoute,
   CommentCaMarcheRoute: CommentCaMarcheRoute,

@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute("/connexion")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Se connecter — RepairNow" },
       { name: "description", content: "Espace client, espace réparateur." },
       { property: "og:title", content: "Se connecter — RepairNow" },

@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/confidentialite")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Politique de confidentialité — RepairNow" },
       { name: "description", content: "Document à compléter et à faire valider avant la mise en ligne." },
       { property: "og:title", content: "Politique de confidentialité — RepairNow" },

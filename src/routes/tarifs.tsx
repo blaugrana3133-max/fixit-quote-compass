@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Tarifs — RepairNow" },
       { name: "description", content: "La demande de devis est gratuite et sans engagement." },
       { property: "og:title", content: "Tarifs — RepairNow" },

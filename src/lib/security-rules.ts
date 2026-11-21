@@ -9,9 +9,13 @@ export const maskedRowSchema = z.object({
   id: z.string().uuid().optional(), status: z.enum(statuses).optional(),
   severity: z.enum(severities).optional(), version: z.number().int().optional(),
   actor: z.string().regex(/^[a-f0-9]{12}$|^system$/).optional(),
+  role: z.enum(['admin','security_reviewer','security_operator','system','none']).optional(),
+  result: z.enum(['success','conflict','error','denied']).optional(),
+  assignee: z.string().regex(/^[a-f0-9]{12}$|^unassigned$/).optional(),
+  overdue: z.boolean().optional(),
 });
 export type MaskedRow = z.infer<typeof maskedRowSchema>;
-export type BatchResult = { id: string; version: number; status: typeof statuses[number]; result: 'success' | 'conflict' | 'error' };
+export type BatchResult = { id: string; version: number; batchId?: string; status: typeof statuses[number]; result: 'success' | 'conflict' | 'error' };
 export function permissions(roles: string[]) {
   return { read: roles.some(r => ['admin','security_reviewer','security_operator'].includes(r)), process: roles.some(r => ['admin','security_operator'].includes(r)), remove: roles.includes('admin') };
 }
@@ -22,5 +26,10 @@ export function filterAlerts(rows: MaskedRow[], severity: string, status: string
 export function retryFailures(results: BatchResult[]) { return results.filter(r => r.result === 'error'); }
 export function maskedCsv(rows: MaskedRow[]) {
   const safe = rows.map(r => maskedRowSchema.parse(r));
-  return 'date,event,count,status,severity,actor\n' + safe.map(r => [r.at,r.event,r.count ?? '',r.status ?? '',r.severity ?? '',r.actor ?? ''].map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+  return 'date,event,count,status,severity,actor,role,result,alert\n' + safe.map(r => [r.at,r.event,r.count ?? '',r.status ?? '',r.severity ?? '',r.actor ?? '',r.role ?? '',r.result ?? '',r.id ?? ''].map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
 }
+export const auditFilterSchema=z.object({role:z.enum(['','admin','security_reviewer','security_operator','system','none']).default(''),action:z.enum(['','view','export','download','delete','retention_delete','denied','alert_update','role_grant','role_revoke']).default(''),result:z.enum(['','success','conflict','error','denied']).default(''),from:z.string().default(''),to:z.string().default(''),search:z.string().max(80).default('')});
+export type AuditFilters=z.infer<typeof auditFilterSchema>;
+export const emptyAuditFilters:AuditFilters={role:'',action:'',result:'',from:'',to:'',search:''};
+export function filterAudit(rows:MaskedRow[],f:AuditFilters){return rows.filter(r=>(!f.role||r.role===f.role)&&(!f.action||r.event===f.action)&&(!f.result||r.result===f.result)&&(!f.from||new Date(r.at)>=new Date(f.from))&&(!f.to||new Date(r.at)<=new Date(f.to))&&(!f.search||[r.event,r.role,r.result,r.actor].some(v=>v?.includes(f.search.toLowerCase()))));}
+export const resolutionSchema=z.enum(['verified','false_positive','mitigated']);

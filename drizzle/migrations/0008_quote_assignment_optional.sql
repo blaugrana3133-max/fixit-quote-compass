@@ -1,0 +1,6 @@
+CREATE OR REPLACE FUNCTION public.quote_alert_assign(p_id uuid,p_assignee uuid DEFAULT NULL,p_actor text DEFAULT '',p_version integer DEFAULT -1,p_role text DEFAULT 'none') RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE s text; BEGIN
+IF p_assignee IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_assignee AND role IN ('admin','security_operator')) THEN RETURN 'error'; END IF;
+UPDATE public.quote_security_alerts SET assignee=p_assignee,version=version+1 WHERE id=p_id AND version=p_version AND created_at>now()-interval '90 days' RETURNING status INTO s;
+IF NOT FOUND THEN RETURN 'conflict'; END IF;
+INSERT INTO public.quote_alert_actions(alert_id,actor_hash,status,assignee_hash) VALUES(p_id,p_actor,s,CASE WHEN p_assignee IS NULL THEN 'unassigned' ELSE encode(digest(p_assignee::text,'sha256'),'hex') END);
+INSERT INTO public.quote_audit(action,actor_hash,role,result,row_count) VALUES('alert_update',p_actor,p_role,'success',1); RETURN 'success'; END $$;

@@ -5,7 +5,7 @@ import hero from "@/assets/hero-repair.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [
+    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "RepairNow — Réparation smartphone, ordinateur, console en France" },
       { name: "description", content: "Un problème avec votre appareil ? Décrivez la panne et recevez des devis gratuits de réparateurs vérifiés près de chez vous." },
       { property: "og:title", content: "RepairNow — Votre réparation, notre priorité" },

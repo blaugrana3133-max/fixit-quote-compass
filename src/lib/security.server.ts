@@ -28,11 +28,11 @@ export async function authorize(capability: 'read'|'process'|'remove' = 'read') 
   const actor = await actorHash(user ? 'user:'+user.id : 'denied:'+(getRequestHeader('cf-connecting-ip') ?? 'unknown'));
   const roles = user ? await client.from('user_roles').select('role').eq('user_id',user.id) : {data:[]};
   const access = permissions((roles.data ?? []).map(r=>r.role));
+  const role=(roles.data??[]).some(r=>r.role==='admin')?'admin':(roles.data??[]).some(r=>r.role==='security_operator')?'security_operator':(roles.data??[]).some(r=>r.role==='security_reviewer')?'security_reviewer':'none';
   if(!user || !access[capability]) {
-    const a = await supabaseAdmin.from('quote_audit').insert({action:'denied',actor_hash:actor});
-    const b = await supabaseAdmin.rpc('quote_alert',{p_kind:'unauthorized',p_actor:actor});
-    if(a.error || b.error) throw new Error('Journal indisponible.');
+    const a = await supabaseAdmin.rpc('quote_denied',{p_actor:actor,p_role:role});
+    if(a.error) throw new Error('Journal indisponible.');
     throw new Error('Accès non autorisé.');
   }
-  return {actor,access,db:supabaseAdmin};
+  return {actor,access,role,userId:user.id,db:supabaseAdmin};
 }
