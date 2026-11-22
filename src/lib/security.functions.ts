@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { auditFilterSchema, emptyAuditFilters, filterAudit, filterAlerts, maskedRowSchema, resolutionSchema, statuses, type BatchResult, type MaskedRow } from './security-rules';
+import { escalationLevelsSchema, auditFilterSchema, emptyAuditFilters, filterAudit, filterAlerts, maskedRowSchema, resolutionSchema, statuses, type BatchResult, type MaskedRow } from './security-rules';
 const querySchema=z.object({action:z.enum(['view','export','download','delete','batch_export']),batchId:z.string().uuid().optional(),surface:z.enum(['events','audit','alerts']).default('events'),filter:z.string().max(80).default(''),before:z.string().datetime().optional(),exportId:z.string().uuid().optional(),audit:auditFilterSchema.default(emptyAuditFilters),severity:z.string().default(''),status:z.string().default(''),minimum:z.number().min(0).default(0)});
 export const journalAction=createServerFn({method:'POST'}).inputValidator((d:unknown)=>querySchema.parse(d)).handler(async({data})=>{
  const {authorize}=await import('./security.server');const {db,actor,access,role,userId}=await authorize(data.action==='delete'?'remove':'read');
@@ -49,10 +49,12 @@ export const applyAlert=createServerFn({method:'POST'}).inputValidator((d:unknow
  const saved=await db.from('quote_batch_results').insert({actor_hash:actor,alert_id:data.id,status:data.status,result,batch_id:data.batchId});if(saved.error)throw new Error('Bilan indisponible.');
  return {...data,result};
 });
-export const securitySettings=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({denied:z.number().int().min(1).max(100),minutes:z.number().int().min(1).max(1440),hours:z.number().int().min(1).max(720),backupSelf:z.boolean().optional()}).optional().parse(d)).handler(async({data})=>{
- const {authorize}=await import('./security.server');const {db,actor,role,userId}=await authorize(data?'remove':'read');
- if(data){const r=await db.from('quote_security_settings').upsert({id:1,denied_threshold:data.denied,window_minutes:data.minutes,reminder_hours:data.hours,...(data.backupSelf!==undefined?{backup_admin:data.backupSelf?userId:null}:{})});if(r.error)throw new Error('Paramètres indisponibles.');await db.from('quote_audit').insert({action:'alert_update',actor_hash:actor,role,result:'success'});}
- const r=await db.from('quote_security_settings').select('denied_threshold,window_minutes,reminder_hours,backup_admin').eq('id',1).maybeSingle();const d=r.data??{denied_threshold:3,window_minutes:15,reminder_hours:24,backup_admin:null};return {denied_threshold:d.denied_threshold,window_minutes:d.window_minutes,reminder_hours:d.reminder_hours,backupIsSelf:d.backup_admin===userId,backupSet:!!d.backup_admin};
+export const securitySettings=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({denied:z.number().int().min(1).max(100),minutes:z.number().int().min(1).max(1440),hours:z.number().int().min(1).max(720),levels:escalationLevelsSchema}).optional().parse(d)).handler(async({data})=>{
+  const {authorize}=await import('./security.server');const {db,actor,access,userId}=await authorize(data?'remove':'read');
+  if(data){const r=await db.rpc('quote_save_security_settings',{p_denied:data.denied,p_minutes:data.minutes,p_hours:data.hours,p_levels:data.levels,p_actor:actor});if(r.error)throw new Error('Vérifiez les délais et les destinataires autorisés.');}
+  const r=await db.from('quote_security_settings').select('denied_threshold,window_minutes,reminder_hours,escalation_levels').eq('id',1).maybeSingle();if(r.error)throw new Error('Paramètres indisponibles.');
+  const admins=access.remove?await db.from('user_roles').select('user_id').eq('role','admin'):{data:[]};const {actorHash}=await import('./security.server');
+  return {denied_threshold:r.data?.denied_threshold??3,window_minutes:r.data?.window_minutes??15,reminder_hours:r.data?.reminder_hours??24,levels:access.remove?escalationLevelsSchema.parse(r.data?.escalation_levels??[]):[],recipients:await Promise.all((admins.data??[]).map(async a=>({id:a.user_id,label:a.user_id===userId?'self':(await actorHash('user:'+a.user_id)).slice(0,12)})))};
 });
 export const assignAlert=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),version:z.number().int().min(0),self:z.boolean()}).parse(d)).handler(async({data})=>{
  const {authorize}=await import('./security.server');const {db,actor,userId,role}=await authorize('process');const r=await db.rpc('quote_alert_assign',{p_id:data.id,p_version:data.version,p_actor:actor,p_role:role,...(data.self?{p_assignee:userId}:{})});if(r.error)throw new Error('Assignation indisponible.');return r.data;

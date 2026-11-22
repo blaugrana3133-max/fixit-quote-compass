@@ -1,0 +1,52 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { profileSchema, quoteSchema, interventionStatuses } from './professional-rules';
+
+export const directory = createServerFn({method:'GET'}).handler(async()=>{
+  const { createClient }=await import('@supabase/supabase-js');
+  const url=process.env['SUPABASE_URL'];const key=process.env['SUPABASE_PUBLISHABLE_KEY'];if(!url||!key)throw new Error('Annuaire indisponible.');
+  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>{const headers=new Headers(init?.headers);if(headers.get('Authorization')===`Bearer ${key}`)headers.delete('Authorization');headers.set('apikey',key);return fetch(input,{...init,headers});}}});
+  const r=await client.from('repairer_profiles').select('id,company,city,postal_code,phone,email,specialties,description').eq('verified',true).order('company');if(r.error)throw new Error('Annuaire indisponible.');return r.data as {id:string;company:string;city:string;postal_code:string;phone:string;email:string;specialties:string[];description:string}[];
+});
+export const professionalWorkspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+  const p=await context.supabase.from('repairer_profiles').select('*').eq('user_id',context.userId).maybeSingle();if(p.error)throw new Error('Espace indisponible.');
+  const interventions=await context.supabase.from('repair_interventions').select('*').order('created_at',{ascending:false});if(interventions.error)throw new Error('Interventions indisponibles.');
+  const quotes=await context.supabase.from('repair_quotes').select('*').order('created_at',{ascending:false});if(quotes.error)throw new Error('Devis indisponibles.');
+  const history=await context.supabase.from('repair_intervention_history').select('id,created_at,intervention_id,status').order('created_at');
+  const own=(interventions.data??[]).filter(i=>i.repairer_id===p.data?.id);
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const requests=p.data?.verified&&own.length?await supabaseAdmin.from('repair_requests').select('id,category,brand,model,issue,description,city,full_name,email,phone').in('id',own.map(i=>i.request_id)):{data:[]};
+  return {profile:p.data,interventions:own,quotes:quotes.data??[],history:history.data??[],requests:requests.data??[],clientQuotes:(quotes.data??[]).filter(q=>(interventions.data??[]).some(i=>i.id===q.intervention_id&&i.client_id===context.userId))};
+});
+export const saveProfessionalProfile=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>profileSchema.parse(d)).handler(async({data,context})=>{
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.from('repairer_profiles').upsert({...data,user_id:context.userId,verified:false},{onConflict:'user_id'});if(r.error)throw new Error('Enregistrement indisponible.');return true;
+});
+export const updateIntervention=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),version:z.number().int().min(0),status:z.enum(interventionStatuses)}).parse(d)).handler(async({data,context})=>{
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.rpc('change_intervention',{p_id:data.id,p_user:context.userId,p_version:data.version,p_status:data.status});if(r.error||!r.data)throw new Error('Action refusée ou intervention modifiée. Actualisez.');return true;
+});
+export const createRepairQuote=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>quoteSchema.parse(d)).handler(async({data,context})=>{
+  if(new Date(data.validUntil).getTime()<=Date.now())throw new Error('La date de validité doit être future.');
+  const p=await context.supabase.from('repairer_profiles').select('id').eq('user_id',context.userId).eq('verified',true).maybeSingle();
+  const i=await context.supabase.from('repair_interventions').select('id,status,repairer_id').eq('id',data.interventionId).maybeSingle();
+  if(!p.data||!i.data||i.data.repairer_id!==p.data.id||!['accepted','in_progress'].includes(i.data.status))throw new Error('Intervention non autorisée.');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.from('repair_quotes').insert({intervention_id:i.data.id,amount_cents:data.amountCents,description:data.description,valid_until:data.validUntil});if(r.error)throw new Error('Devis indisponible.');return true;
+});
+export const respondRepairQuote=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),version:z.number().int().min(0),status:z.enum(['accepted','declined'])}).parse(d)).handler(async({data,context})=>{
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.rpc('respond_repair_quote',{p_id:data.id,p_user:context.userId,p_version:data.version,p_status:data.status});if(r.error||!r.data)throw new Error('Devis expiré, modifié ou non autorisé.');return true;
+});
+export const activateInitialAdmin=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+  const {data}=await context.supabase.auth.getUser();if(!data.user?.email||!data.user.email_confirmed_at)throw new Error('Une adresse vérifiée est requise.');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.rpc('claim_initial_admin',{p_user:context.userId,p_email:data.user.email});if(r.error||!r.data)throw new Error('Activation non autorisée ou déjà effectuée.');return true;
+});
+export const professionalAdministration=createServerFn({method:'GET'}).handler(async()=>{
+  const {authorize}=await import('./security.server');const {db}=await authorize('remove');
+  const profiles=await db.from('repairer_profiles').select('*').order('company');const requests=await db.from('repair_requests').select('id,created_at,brand,model,city,user_id').order('created_at',{ascending:false}).limit(100);
+  if(profiles.error||requests.error)throw new Error('Administration indisponible.');return {profiles:profiles.data??[],requests:requests.data??[]};
+});
+export const manageProfessional=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),verified:z.boolean()}).parse(d)).handler(async({data})=>{
+  const {authorize}=await import('./security.server');const {db,actor,role}=await authorize('remove');const r=await db.from('repairer_profiles').update({verified:data.verified}).eq('id',data.id);if(r.error)throw new Error('Vérification indisponible.');await db.from('quote_audit').insert({action:'alert_update',actor_hash:actor,role,result:'success'});return true;
+});
+export const assignIntervention=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({requestId:z.string().uuid(),repairerId:z.string().uuid()}).parse(d)).handler(async({data})=>{
+  const {authorize}=await import('./security.server');const {db}=await authorize('remove');const p=await db.from('repairer_profiles').select('id').eq('id',data.repairerId).eq('verified',true).maybeSingle();const r=await db.from('repair_requests').select('id,user_id').eq('id',data.requestId).maybeSingle();if(!p.data||!r.data)throw new Error('Affectation non autorisée.');const saved=await db.from('repair_interventions').insert({request_id:r.data.id,repairer_id:p.data.id,client_id:r.data.user_id});if(saved.error)throw new Error('Intervention déjà affectée ou indisponible.');return true;
+});

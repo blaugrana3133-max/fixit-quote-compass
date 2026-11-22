@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      initial_admin_invitation: {
+        Row: {
+          claimed_at: string | null
+          email: string
+          id: number
+        }
+        Insert: {
+          claimed_at?: string | null
+          email: string
+          id?: number
+        }
+        Update: {
+          claimed_at?: string | null
+          email?: string
+          id?: number
+        }
+        Relationships: []
+      }
       quote_alert_actions: {
         Row: {
           actor_hash: string
@@ -300,6 +318,7 @@ export type Database = {
           attempts: number
           created_at: string
           delivery_status: string
+          escalation_level: number
           id: string
           kind: string
           last_attempt_at: string | null
@@ -310,6 +329,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           delivery_status?: string
+          escalation_level?: number
           id?: string
           kind: string
           last_attempt_at?: string | null
@@ -320,6 +340,7 @@ export type Database = {
           attempts?: number
           created_at?: string
           delivery_status?: string
+          escalation_level?: number
           id?: string
           kind?: string
           last_attempt_at?: string | null
@@ -339,6 +360,7 @@ export type Database = {
         Row: {
           backup_admin: string | null
           denied_threshold: number
+          escalation_levels: Json
           id: number
           reminder_hours: number
           window_minutes: number
@@ -346,6 +368,7 @@ export type Database = {
         Insert: {
           backup_admin?: string | null
           denied_threshold?: number
+          escalation_levels?: Json
           id?: number
           reminder_hours?: number
           window_minutes?: number
@@ -353,11 +376,130 @@ export type Database = {
         Update: {
           backup_admin?: string | null
           denied_threshold?: number
+          escalation_levels?: Json
           id?: number
           reminder_hours?: number
           window_minutes?: number
         }
         Relationships: []
+      }
+      repair_intervention_history: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          intervention_id: string
+          status: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          intervention_id: string
+          status: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          intervention_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_intervention_history_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_interventions: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          id: string
+          repairer_id: string
+          request_id: string
+          status: string
+          version: number
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          repairer_id: string
+          request_id: string
+          status?: string
+          version?: number
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          repairer_id?: string
+          request_id?: string
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_interventions_repairer_id_fkey"
+            columns: ["repairer_id"]
+            isOneToOne: false
+            referencedRelation: "repairer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_interventions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "repair_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_quotes: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          description: string
+          id: string
+          intervention_id: string
+          status: string
+          valid_until: string
+          version: number
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          description: string
+          id?: string
+          intervention_id: string
+          status?: string
+          valid_until: string
+          version?: number
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          description?: string
+          id?: string
+          intervention_id?: string
+          status?: string
+          valid_until?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_quotes_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       repair_requests: {
         Row: {
@@ -413,6 +555,45 @@ export type Database = {
         }
         Relationships: []
       }
+      repairer_profiles: {
+        Row: {
+          city: string
+          company: string
+          description: string
+          email: string
+          id: string
+          phone: string
+          postal_code: string
+          specialties: string[]
+          user_id: string
+          verified: boolean
+        }
+        Insert: {
+          city: string
+          company: string
+          description?: string
+          email: string
+          id?: string
+          phone: string
+          postal_code: string
+          specialties?: string[]
+          user_id: string
+          verified?: boolean
+        }
+        Update: {
+          city?: string
+          company?: string
+          description?: string
+          email?: string
+          id?: string
+          phone?: string
+          postal_code?: string
+          specialties?: string[]
+          user_id?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -436,6 +617,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_intervention: {
+        Args: {
+          p_id: string
+          p_status: string
+          p_user: string
+          p_version: number
+        }
+        Returns: boolean
+      }
+      claim_initial_admin: {
+        Args: { p_email: string; p_user: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -516,7 +710,26 @@ export type Database = {
       }
       quote_retention_cleanup: { Args: never; Returns: number }
       quote_revoke_atomic: { Args: { p_hash: string }; Returns: undefined }
+      quote_save_security_settings: {
+        Args: {
+          p_actor: string
+          p_denied: number
+          p_hours: number
+          p_levels: Json
+          p_minutes: number
+        }
+        Returns: undefined
+      }
       quote_security_reminders: { Args: never; Returns: undefined }
+      respond_repair_quote: {
+        Args: {
+          p_id: string
+          p_status: string
+          p_user: string
+          p_version: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "security_reviewer" | "security_operator"

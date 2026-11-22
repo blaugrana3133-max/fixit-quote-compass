@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { ProfessionalWorkspace,workspaceQuery } from '@/components/site/ProfessionalWorkspace';
+export const Route=createFileRoute('/_authenticated/espace-reparateur')({loader:({context})=>context.queryClient.ensureQueryData(workspaceQuery),head:()=>({meta:[{title:'Espace réparateur — RepairNow'},{name:'description',content:'Gérez vos interventions et vos devis de réparation.'},{property:'og:title',content:'Espace réparateur — RepairNow'},{property:'og:description',content:'Vos interventions et devis professionnels.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}),component:ProfessionalWorkspace});

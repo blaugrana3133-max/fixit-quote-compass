@@ -37,4 +37,6 @@ use the editor.
 - Security journal access goes through server-side role checks and masked allowlist DTOs; database RPCs are service-role-only so visitors cannot bypass audit, export expiry or rate limits.
 - Alert groups retain individual occurrences and status histories; version-checked updates prevent concurrent overwrites and retries target failures only.
 - Retention removes expired journal data daily; every read and stored export also enforces expiry immediately, and local downloaded copies cannot be remotely revoked.
+- Escalation levels use ordered elapsed delays and role-validated administrator recipients; notifications are deduplicated per recipient, alert and level to keep hourly retries safe.
+- Professional access uses verified owner profiles and assigned interventions; client quote actions require participant ownership and version checks, and initial admin activation requires a pre-authorized identity plus an atomic one-time claim.
 <!-- AGENT-MEMORY:END -->

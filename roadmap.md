@@ -31,3 +31,9 @@
 - [x] Notifications : statut de livraison + renvoi (3 tentatives)
 - [x] Commentaires de résolution dans la chronologie
 - [x] Escalade horaire vers l'administrateur de secours
+- [x] Délais et destinataires par niveau d’escalade
+- [x] Renvois automatiques bornés et CSV d’audit filtré disponibles
+- [ ] Activer le premier administrateur — adresse approuvée attendue ; parcours sécurisé créé
+- [x] Espace réparateur et gestion des interventions
+- [x] Annuaire réel des professionnels et création/suivi des devis
+- [ ] Vérifier les nouveaux parcours en navigateur et relier les nouvelles demandes au compte client — crédits disponibles requis

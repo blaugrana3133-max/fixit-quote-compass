@@ -1,0 +1,6 @@
+import { z } from 'zod';
+export const profileSchema = z.object({company:z.string().trim().min(2).max(120),city:z.string().trim().min(2).max(100),postal_code:z.string().regex(/^\d{5}$/),phone:z.string().trim().regex(/^[+\d\s().-]{6,20}$/),email:z.string().email().max(255),specialties:z.array(z.string().trim().min(1).max(80)).min(1).max(12),description:z.string().trim().max(1500)});
+export const interventionStatuses = ['assigned','accepted','declined','in_progress','completed'] as const;
+export function nextInterventionStatuses(status:string){return status==='assigned'?['accepted','declined'] as const:status==='accepted'?['in_progress'] as const:status==='in_progress'?['completed'] as const:[];}
+export const quoteSchema=z.object({interventionId:z.string().uuid(),amountCents:z.number().int().min(1).max(100000000),description:z.string().trim().min(10).max(2000),validUntil:z.string().datetime()});
+export function canRespondToQuote(status:string,expiry:string,now=Date.now()){return status==='sent'&&new Date(expiry).getTime()>now;}

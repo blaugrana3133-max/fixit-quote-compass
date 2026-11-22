@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { ProfessionalWorkspace,workspaceQuery } from '@/components/site/ProfessionalWorkspace';
+export const Route=createFileRoute('/_authenticated/mes-devis')({loader:({context})=>context.queryClient.ensureQueryData(workspaceQuery),head:()=>({meta:[{title:'Mes devis de réparation — RepairNow'},{name:'description',content:'Consultez et acceptez vos devis de réparation.'},{property:'og:title',content:'Mes devis de réparation — RepairNow'},{property:'og:description',content:'Suivi sécurisé de vos propositions de réparation.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}),component:()=> <ProfessionalWorkspace client/>});

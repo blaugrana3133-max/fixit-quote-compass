@@ -85,6 +85,20 @@
       "when": 1795305972901,
       "tag": "0011_quote_notification_delivery_escalation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795308278520,
+      "tag": "0012_configurable_escalation_levels",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795308312332,
+      "tag": "0013_professional_workspaces_and_initial_admin",
+      "breakpoints": true
     }
   ]
 }

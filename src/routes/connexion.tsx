@@ -28,6 +28,7 @@ function PConnexion() {
     <PageShell eyebrow='Connexion' title='Se connecter' intro='Espace client, espace réparateur.'>
       {error&&<p role="alert" className="text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-3">{signedIn?<><Button asChild><Link to="/admin-securite">{t('security.admin')}</Link></Button><Button variant="outline" onClick={async()=>{await cache.cancelQueries();cache.clear();await supabase.auth.signOut();setSignedIn(false);await navigate({to:'/connexion',replace:true});}}>{t('security.logout')}</Button></>:<Button onClick={async()=>{const r=await lovable.auth.signInWithOAuth('google',{redirect_uri:window.location.origin+'/connexion'});if(r.error)setError(t('security.error'));else {const u=await supabase.auth.getUser();setSignedIn(!!u.data.user);}}}>{t('security.login')}</Button>}</div>
+      {signedIn&&<div className="flex flex-wrap gap-3 mt-6"><Button asChild variant="outline"><Link to="/espace-reparateur">{t('work.title')}</Link></Button><Button asChild variant="outline"><Link to="/mes-devis">{t('work.client')}</Link></Button><Button asChild variant="outline"><Link to="/admin-professionnels">{t('work.admin')}</Link></Button><Button asChild variant="outline"><Link to="/activer-administration">{t('work.initial')}</Link></Button></div>}
       <Button asChild size="lg" className="mt-8 bg-gradient-primary"><Link to="/devis">Demander un devis gratuit</Link></Button>
     </PageShell>
   );

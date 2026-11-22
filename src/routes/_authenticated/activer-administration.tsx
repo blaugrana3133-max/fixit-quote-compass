@@ -1,0 +1,8 @@
+import { createFileRoute,Link } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useI18n } from '@/lib/i18n';
+import { activateInitialAdmin } from '@/lib/professional.functions';
+export const Route=createFileRoute('/_authenticated/activer-administration')({head:()=>({meta:[{title:'Activation administrateur — RepairNow'},{name:'description',content:'Activation contrôlée du premier accès administrateur.'},{property:'og:title',content:'Activation administrateur — RepairNow'},{property:'og:description',content:'Accès réservé à une identité approuvée.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}),component:Activation});
+function Activation(){const {t}=useI18n();const activate=useServerFn(activateInitialAdmin);const [done,setDone]=useState(false);const [error,setError]=useState('');const [busy,setBusy]=useState(false);return <section className="max-w-3xl mx-auto px-4 py-12 space-y-6"><h1 className="text-3xl font-bold">{t('work.initial')}</h1><p className="text-muted-foreground">{t('work.initialText')}</p>{error&&<p role="alert" className="text-destructive">{error}</p>}{done?<Button asChild><Link to="/admin-securite">{t('security.admin')}</Link></Button>:<Button disabled={busy} onClick={async()=>{setBusy(true);try{await activate();setDone(true);}catch(e){setError(e instanceof Error?e.message:t('work.error'));}finally{setBusy(false);}}}>{t('work.activate')}</Button>}</section>;}

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 export const RETENTION_DAYS = 90;
+export const escalationLevelSchema = z.object({ hours: z.number().int().min(1).max(2160), recipients: z.array(z.string().uuid()).min(1).max(20).refine(v => new Set(v).size === v.length) });
+export const escalationLevelsSchema = z.array(escalationLevelSchema).max(5).refine(levels => levels.every((level, i) => i === 0 || level.hours > (levels[i - 1]?.hours ?? 0)));
+export type EscalationLevel = z.infer<typeof escalationLevelSchema>;
 export const statuses = ['open', 'investigating', 'resolved'] as const;
 export const severities = ['critical', 'high', 'medium'] as const;
 export const filters = ['', 'unauthorized', 'unusual_volume', 'abnormal_resume', ...statuses, ...severities, 'view', 'export', 'download', 'delete', 'retention_delete', 'denied', 'alert_update'] as const;
@@ -35,6 +38,6 @@ export const emptyAuditFilters:AuditFilters={role:'',action:'',result:'',from:''
 export function filterAudit(rows:MaskedRow[],f:AuditFilters){return rows.filter(r=>(!f.role||r.role===f.role)&&(!f.action||r.event===f.action)&&(!f.result||r.result===f.result)&&(!f.from||new Date(r.at)>=new Date(f.from))&&(!f.to||new Date(r.at)<=new Date(f.to))&&(!f.search||[r.event,r.role,r.result,r.actor].some(v=>v?.includes(f.search.toLowerCase()))));}
 export const resolutionSchema=z.enum(['verified','false_positive','mitigated']);
 export const MAX_DELIVERY_ATTEMPTS=3;
-export function canRetryDelivery(r:{delivery?:string;attempts?:number}){return r.delivery==='failed'&&(r.attempts??0)<MAX_DELIVERY_ATTEMPTS;}
+export function canRetryDelivery(r:{delivery?:string|undefined;attempts?:number|undefined}){return r.delivery==='failed'&&(r.attempts??0)<MAX_DELIVERY_ATTEMPTS;}
 export type TimelineItem={at:string;kind:'status'|'comment'|'assignment';label:string;actor:string};
 export function alertTimeline(actions:{at:string;status:string;actor:string}[],notes:{at:string;comment?:string|null|undefined;assignee?:string|null|undefined;actor?:string|undefined}[]):TimelineItem[]{return [...actions.map(a=>({at:a.at,kind:'status' as const,label:a.status,actor:a.actor})),...notes.filter(n=>n.comment||n.assignee).map(n=>({at:n.at,kind:n.comment?'comment' as const:'assignment' as const,label:n.comment??n.assignee??'',actor:n.actor??'system'}))].sort((a,b)=>new Date(a.at).getTime()-new Date(b.at).getTime());}
