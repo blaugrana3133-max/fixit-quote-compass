@@ -16,3 +16,15 @@ describe('security rules',()=>{
   it('retries only failures, never successes or changed alerts',()=>{const base={id:'a',version:1,status:'resolved' as const};expect(retryFailures([{...base,result:'success'},{...base,id:'b',result:'error'},{...base,id:'c',result:'conflict'}]).map(r=>r.id)).toEqual(['b']);});
   it('expires at exactly 72 hours and revocation overrides renewability',()=>{expect(RESUME_TTL_HOURS).toBe(72);const start=new Date('2026-11-20T00:00:00Z');const expiry=new Date(start.getTime()+72*3600000);const r={expires_at:expiry.toISOString(),used_at:null,failed_attempts:0};expect(linkState(r,new Date(expiry.getTime()-1))).toBe('usable');expect(linkState(r,expiry)).toBe('expired');expect(linkState({...r,revoked_at:start.toISOString()},start)).toBe('revoked');});
 });
+import { alertTimeline, canRetryDelivery } from '@/lib/security-rules';
+describe('notification delivery and timeline', () => {
+  it('retries only failed deliveries under 3 attempts', () => {
+    expect(canRetryDelivery({ delivery: 'failed', attempts: 2 })).toBe(true);
+    expect(canRetryDelivery({ delivery: 'failed', attempts: 3 })).toBe(false);
+    expect(canRetryDelivery({ delivery: 'sent', attempts: 1 })).toBe(false);
+  });
+  it('puts resolution comments in the timeline with author, in time order', () => {
+    const t = alertTimeline([{ at: '2026-01-02T00:00:00Z', status: 'resolved', actor: 'aaaaaaaaaaaa' }], [{ at: '2026-01-01T00:00:00Z', comment: 'verified', actor: 'bbbbbbbbbbbb' }]);
+    expect(t.map(e => [e.kind, e.actor])).toEqual([['comment', 'bbbbbbbbbbbb'], ['status', 'aaaaaaaaaaaa']]);
+  });
+});

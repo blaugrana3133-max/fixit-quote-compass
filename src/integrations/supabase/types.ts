@@ -297,23 +297,32 @@ export type Database = {
       quote_security_notifications: {
         Row: {
           alert_id: string
+          attempts: number
           created_at: string
+          delivery_status: string
           id: string
           kind: string
+          last_attempt_at: string | null
           user_id: string
         }
         Insert: {
           alert_id: string
+          attempts?: number
           created_at?: string
+          delivery_status?: string
           id?: string
           kind: string
+          last_attempt_at?: string | null
           user_id: string
         }
         Update: {
           alert_id?: string
+          attempts?: number
           created_at?: string
+          delivery_status?: string
           id?: string
           kind?: string
+          last_attempt_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -328,18 +337,21 @@ export type Database = {
       }
       quote_security_settings: {
         Row: {
+          backup_admin: string | null
           denied_threshold: number
           id: number
           reminder_hours: number
           window_minutes: number
         }
         Insert: {
+          backup_admin?: string | null
           denied_threshold?: number
           id?: number
           reminder_hours?: number
           window_minutes?: number
         }
         Update: {
+          backup_admin?: string | null
           denied_threshold?: number
           id?: number
           reminder_hours?: number
@@ -473,6 +485,10 @@ export type Database = {
         Returns: boolean
       }
       quote_batch_export: { Args: { p_actor: string }; Returns: Json }
+      quote_deliver_notifications: {
+        Args: { p_only?: string }
+        Returns: number
+      }
       quote_denied: {
         Args: { p_actor: string; p_role: string }
         Returns: undefined
@@ -492,6 +508,7 @@ export type Database = {
         }
         Returns: Json
       }
+      quote_notification_status: { Args: never; Returns: Json }
       quote_record_attempt: { Args: { p_actor: string }; Returns: boolean }
       quote_renew_atomic: {
         Args: { p_email: string; p_hash: string; p_new_hash: string }

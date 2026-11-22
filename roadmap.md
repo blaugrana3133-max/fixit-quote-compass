@@ -28,3 +28,6 @@
 - [x] Assignation masquée, historique des responsables, rappels configurables et commentaire obligatoire de résolution
 - [ ] Vérifications supplémentaires de bout en bout (rôles refusés, expiration/révocation et conflits) — crédits épuisés
 - [ ] Premier administrateur réel — compte à préciser
+- [x] Notifications : statut de livraison + renvoi (3 tentatives)
+- [x] Commentaires de résolution dans la chronologie
+- [x] Escalade horaire vers l'administrateur de secours
