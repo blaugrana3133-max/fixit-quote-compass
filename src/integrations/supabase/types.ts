@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      diagnostic_usage: {
+        Row: {
+          attempts: number
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          attempts?: number
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       initial_admin_invitation: {
         Row: {
           claimed_at: string | null
@@ -626,6 +644,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      claim_diagnostic_attempt: { Args: { p_user: string }; Returns: boolean }
       claim_initial_admin: {
         Args: { p_email: string; p_user: string }
         Returns: boolean

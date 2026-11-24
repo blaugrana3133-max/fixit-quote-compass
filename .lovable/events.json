@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.quote_step_completed": {
+      "event_schema_version": 1,
+      "description": "Une étape validée du formulaire de demande a été franchie.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step"
+        ],
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          }
+        }
+      }
+    },
+    "project.repair_quote_created": {
+      "event_schema_version": 1,
+      "description": "Un réparateur a créé et envoyé un devis après vérification.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "project.repair_quote_responded": {
+      "event_schema_version": 1,
+      "description": "Un client a accepté ou refusé un devis valide.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "declined"
+            ]
+          }
+        }
+      }
+    },
+    "project.repair_request_submitted": {
+      "event_schema_version": 1,
+      "description": "Une demande de réparation a été enregistrée à la fin des sept étapes.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

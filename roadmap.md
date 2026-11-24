@@ -37,3 +37,6 @@
 - [x] Espace réparateur et gestion des interventions
 - [x] Annuaire réel des professionnels et création/suivi des devis
 - [ ] Vérifier les nouveaux parcours en navigateur et relier les nouvelles demandes au compte client — crédits disponibles requis
+- [ ] Aide IA au diagnostic avec description/photos et suggestion de devis à vérifier
+- [ ] Suivi analytique création, acceptation et refus des devis
+- [ ] E-mails sécurisés alertes et mises à jour de devis — domaine d’envoi à configurer
