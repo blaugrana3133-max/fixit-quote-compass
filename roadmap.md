@@ -40,3 +40,6 @@
 - [ ] Aide IA au diagnostic avec description/photos et suggestion de devis à vérifier
 - [ ] Suivi analytique création, acceptation et refus des devis
 - [ ] E-mails sécurisés alertes et mises à jour de devis — domaine d’envoi à configurer
+- [x] Historique horodaté des escalades (motif, responsable, résolution)
+- [x] Tableau de bord des demandes reçues (filtres statut/date)
+- [x] Préférences de notification des réparateurs

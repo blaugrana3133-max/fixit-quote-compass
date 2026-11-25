@@ -1,0 +1,40 @@
+import { createServerFn } from '@tanstack/react-start';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { preferencesSchema, defaultPreferences, escalationResolution, type DashboardRequest, type EscalationEntry } from './operations-rules';
+import { escalationLevelsSchema } from './security-rules';
+
+export const escalationHistory = createServerFn({ method: 'POST' }).handler(async () => {
+  const { authorize, actorHash } = await import('./security.server'); const { db } = await authorize('read');
+  const since = new Date(Date.now() - 90 * 864e5).toISOString();
+  const n = await db.from('quote_security_notifications').select('created_at,alert_id,user_id,escalation_level').eq('kind', 'escalated').gte('created_at', since).order('created_at', { ascending: false }).limit(200);
+  if (n.error) throw new Error('Historique indisponible.');
+  const ids = [...new Set((n.data ?? []).map(x => x.alert_id))];
+  const [alerts, actions, settings] = await Promise.all([
+    ids.length ? db.from('quote_security_alerts').select('id,status').in('id', ids) : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
+    ids.length ? db.from('quote_alert_actions').select('alert_id,status,comment_code,created_at').in('alert_id', ids).order('created_at') : Promise.resolve({ data: [] as { alert_id: string; status: string; comment_code: string | null; created_at: string }[], error: null }),
+    db.from('quote_security_settings').select('reminder_hours,escalation_levels').eq('id', 1).maybeSingle(),
+  ]);
+  if (alerts.error || actions.error) throw new Error('Historique indisponible.');
+  const parsed = escalationLevelsSchema.safeParse(settings.data?.escalation_levels ?? []); const levels = parsed.success ? parsed.data : [];
+  return Promise.all((n.data ?? []).map(async (x): Promise<EscalationEntry> => {
+    const status = alerts.data?.find(a => a.id === x.alert_id)?.status ?? 'open';
+    const done = [...(actions.data ?? [])].reverse().find(a => a.alert_id === x.alert_id && a.status === 'resolved');
+    return { at: x.created_at, alert: x.alert_id.slice(0, 8), level: x.escalation_level + 1, delayHours: levels[x.escalation_level]?.hours ?? settings.data?.reminder_hours ?? 24, responsible: (await actorHash('user:' + x.user_id)).slice(0, 12), resolution: escalationResolution(status, done?.comment_code), resolvedAt: status === 'resolved' ? done?.created_at ?? null : null };
+  }));
+});
+
+export const requestsDashboard = createServerFn({ method: 'GET' }).handler(async () => {
+  const { authorize } = await import('./security.server'); const { db } = await authorize('remove');
+  const r = await db.from('repair_requests').select('id,created_at,status,brand,model,category,city').order('created_at', { ascending: false }).limit(500);
+  if (r.error) throw new Error('Demandes indisponibles.');
+  const ids = (r.data ?? []).map(x => x.id);
+  const i = ids.length ? await db.from('repair_interventions').select('request_id,status,created_at').in('request_id', ids).order('created_at') : { data: [] as { request_id: string; status: string }[] };
+  return (r.data ?? []).map((x): DashboardRequest => ({ id: x.id, at: x.created_at, status: [...(i.data ?? [])].reverse().find(v => v.request_id === x.id)?.status ?? x.status, brand: x.brand, model: x.model, category: x.category, city: x.city }));
+});
+
+export const notificationPreferences = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => preferencesSchema.optional().parse(d)).handler(async ({ data, context }) => {
+  const db = context.supabase;
+  if (data) { const s = await db.from('repairer_notification_preferences').upsert({ user_id: context.userId, ...data, updated_at: new Date().toISOString() }); if (s.error) throw new Error('Un profil réparateur est requis pour enregistrer vos préférences.'); return data; }
+  const r = await db.from('repairer_notification_preferences').select('new_intervention,quote_response,intervention_reminder').eq('user_id', context.userId).maybeSingle();
+  return r.data ?? defaultPreferences;
+});

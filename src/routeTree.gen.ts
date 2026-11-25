@@ -24,6 +24,7 @@ import { Route as ReparationsRouteImport } from './routes/reparations'
 import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as TrouverUnReparateurRouteImport } from './routes/trouver-un-reparateur'
 import { Route as AuthenticatedActiverAdministrationRouteImport } from './routes/_authenticated/activer-administration'
+import { Route as AuthenticatedAdminDemandesRouteImport } from './routes/_authenticated/admin-demandes'
 import { Route as AuthenticatedAdminProfessionnelsRouteImport } from './routes/_authenticated/admin-professionnels'
 import { Route as AuthenticatedAdminSecuriteRouteImport } from './routes/_authenticated/admin-securite'
 import { Route as AuthenticatedEspaceReparateurRouteImport } from './routes/_authenticated/espace-reparateur'
@@ -105,6 +106,12 @@ const AuthenticatedActiverAdministrationRoute =
     path: '/activer-administration',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminDemandesRoute =
+  AuthenticatedAdminDemandesRouteImport.update({
+    id: '/admin-demandes',
+    path: '/admin-demandes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminProfessionnelsRoute =
   AuthenticatedAdminProfessionnelsRouteImport.update({
     id: '/admin-professionnels',
@@ -149,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
   '/activer-administration': typeof AuthenticatedActiverAdministrationRoute
+  '/admin-demandes': typeof AuthenticatedAdminDemandesRoute
   '/admin-professionnels': typeof AuthenticatedAdminProfessionnelsRoute
   '/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/espace-reparateur': typeof AuthenticatedEspaceReparateurRoute
@@ -170,6 +178,7 @@ export interface FileRoutesByTo {
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
   '/activer-administration': typeof AuthenticatedActiverAdministrationRoute
+  '/admin-demandes': typeof AuthenticatedAdminDemandesRoute
   '/admin-professionnels': typeof AuthenticatedAdminProfessionnelsRoute
   '/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/espace-reparateur': typeof AuthenticatedEspaceReparateurRoute
@@ -193,6 +202,7 @@ export interface FileRoutesById {
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
   '/_authenticated/activer-administration': typeof AuthenticatedActiverAdministrationRoute
+  '/_authenticated/admin-demandes': typeof AuthenticatedAdminDemandesRoute
   '/_authenticated/admin-professionnels': typeof AuthenticatedAdminProfessionnelsRoute
   '/_authenticated/admin-securite': typeof AuthenticatedAdminSecuriteRoute
   '/_authenticated/espace-reparateur': typeof AuthenticatedEspaceReparateurRoute
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/tarifs'
     | '/trouver-un-reparateur'
     | '/activer-administration'
+    | '/admin-demandes'
     | '/admin-professionnels'
     | '/admin-securite'
     | '/espace-reparateur'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/tarifs'
     | '/trouver-un-reparateur'
     | '/activer-administration'
+    | '/admin-demandes'
     | '/admin-professionnels'
     | '/admin-securite'
     | '/espace-reparateur'
@@ -259,6 +271,7 @@ export interface FileRouteTypes {
     | '/tarifs'
     | '/trouver-un-reparateur'
     | '/_authenticated/activer-administration'
+    | '/_authenticated/admin-demandes'
     | '/_authenticated/admin-professionnels'
     | '/_authenticated/admin-securite'
     | '/_authenticated/espace-reparateur'
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedActiverAdministrationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin-demandes': {
+      id: '/_authenticated/admin-demandes'
+      path: '/admin-demandes'
+      fullPath: '/admin-demandes'
+      preLoaderRoute: typeof AuthenticatedAdminDemandesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin-professionnels': {
       id: '/_authenticated/admin-professionnels'
       path: '/admin-professionnels'
@@ -431,6 +451,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedActiverAdministrationRoute: typeof AuthenticatedActiverAdministrationRoute
+  AuthenticatedAdminDemandesRoute: typeof AuthenticatedAdminDemandesRoute
   AuthenticatedAdminProfessionnelsRoute: typeof AuthenticatedAdminProfessionnelsRoute
   AuthenticatedAdminSecuriteRoute: typeof AuthenticatedAdminSecuriteRoute
   AuthenticatedEspaceReparateurRoute: typeof AuthenticatedEspaceReparateurRoute
@@ -440,6 +461,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActiverAdministrationRoute:
     AuthenticatedActiverAdministrationRoute,
+  AuthenticatedAdminDemandesRoute: AuthenticatedAdminDemandesRoute,
   AuthenticatedAdminProfessionnelsRoute: AuthenticatedAdminProfessionnelsRoute,
   AuthenticatedAdminSecuriteRoute: AuthenticatedAdminSecuriteRoute,
   AuthenticatedEspaceReparateurRoute: AuthenticatedEspaceReparateurRoute,

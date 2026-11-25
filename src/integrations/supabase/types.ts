@@ -573,6 +573,30 @@ export type Database = {
         }
         Relationships: []
       }
+      repairer_notification_preferences: {
+        Row: {
+          intervention_reminder: boolean
+          new_intervention: boolean
+          quote_response: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          intervention_reminder?: boolean
+          new_intervention?: boolean
+          quote_response?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          intervention_reminder?: boolean
+          new_intervention?: boolean
+          quote_response?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       repairer_profiles: {
         Row: {
           city: string

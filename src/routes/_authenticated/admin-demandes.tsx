@@ -1,0 +1,15 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Inbox } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { requestsDashboard } from '@/lib/operations.functions';
+import { filterRequests, requestStatuses } from '@/lib/operations-rules';
+import { useI18n } from '@/lib/i18n';
+const options=queryOptions({queryKey:['requests-dashboard'],queryFn:()=>requestsDashboard()});
+export const Route=createFileRoute('/_authenticated/admin-demandes')({loader:({context})=>context.queryClient.ensureQueryData(options),head:()=>({meta:[{title:'Demandes reçues — RepairNow'},{name:'description',content:'Tableau de bord des demandes de réparation reçues, filtrables par statut et date.'},{property:'og:title',content:'Demandes reçues — RepairNow'},{property:'og:description',content:'Suivi des demandes de réparation.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}),errorComponent:({error})=><p role="alert" className="p-10 text-destructive">{error instanceof Error?error.message:String(error)}</p>,notFoundComponent:()=><p className="p-10">—</p>,component:Dashboard});
+function Dashboard(){const {data}=useSuspenseQuery(options);const {t}=useI18n();const [status,setStatus]=useState('');const [from,setFrom]=useState('');const [to,setTo]=useState('');const rows=filterRequests(data,status,from,to);
+  const label=(s:string)=>(requestStatuses as readonly string[]).includes(s)?t(`req.${s as typeof requestStatuses[number]}`):s;
+  return <section className="mx-auto max-w-6xl px-4 py-10 space-y-6"><h1 className="text-3xl font-bold flex items-center gap-3"><Inbox className="text-primary"/>{t('req.title')}</h1>
+    <div className="flex flex-wrap items-end gap-4"><label>{t('req.status')}<select aria-label={t('req.status')} className="block h-10 border rounded-md bg-background px-3" value={status} onChange={e=>setStatus(e.target.value)}><option value="">{t('req.all')}</option>{requestStatuses.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label><label>{t('req.from')}<Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t('req.to')}<Input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><p className="text-muted-foreground pb-2">{rows.length} {t('req.count')}</p></div>
+    <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="border-b"><tr><th className="py-3">{t('security.date')}</th><th>{t('req.status')}</th><th>Appareil</th><th>Ville</th><th>Réf.</th></tr></thead><tbody>{rows.map(r=><tr key={r.id} className="border-b"><td className="py-3 pr-3 whitespace-nowrap">{new Date(r.at).toLocaleString()}</td><td className="pr-3">{label(r.status)}</td><td className="pr-3">{r.category} · {r.brand} {r.model}</td><td className="pr-3">{r.city}</td><td className="font-mono">{r.id.slice(0,8)}</td></tr>)}</tbody></table>{!rows.length&&<p className="py-8 text-muted-foreground">{t('req.empty')}</p>}</div></section>;}

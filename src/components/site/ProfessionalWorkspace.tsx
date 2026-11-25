@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n';
 import { professionalWorkspace, saveProfessionalProfile, updateIntervention, createRepairQuote, respondRepairQuote } from '@/lib/professional.functions';
+import { NotificationPreferences } from './NotificationPreferences';
 import { nextInterventionStatuses, canRespondToQuote } from '@/lib/professional-rules';
 export const workspaceQuery=queryOptions({queryKey:['professional-workspace'],queryFn:()=>professionalWorkspace()});
 export function ProfessionalWorkspace({client=false}:{client?:boolean}){
@@ -29,6 +30,7 @@ export function ProfessionalWorkspace({client=false}:{client?:boolean}){
           <p className="md:col-span-2 text-sm text-muted-foreground">{t('work.profileNotice')}</p><Button disabled={busy} type="submit"><Save/>{t('work.save')}</Button>
         </form>
       </details>
+      {data.profile&&<NotificationPreferences/>}
       <div><h2 className="text-xl font-semibold mb-4">{t('work.interventions')}</h2>{!data.interventions.length&&<p className="text-muted-foreground">{t('work.empty')}</p>}
         {data.interventions.map(i=>{const request=data.requests.find(r=>r.id===i.request_id);return <article key={i.id} className="border-b py-6 space-y-3">
           <div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{request?`${request.brand} ${request.model}`:i.request_id.slice(0,8)}</h3><span className="text-primary">{t(`work.${i.status as 'assigned'|'accepted'|'declined'|'in_progress'|'completed'}`)}</span></div>
