@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { profileSchema, quoteSchema, interventionStatuses } from './professional-rules';
+import { repairerNotificationSchema } from './operations-rules';
 
 export const directory = createServerFn({method:'GET'}).handler(async()=>{
   const { createClient }=await import('@supabase/supabase-js');
@@ -14,10 +15,12 @@ export const professionalWorkspace=createServerFn({method:'GET'}).middleware([re
   const interventions=await context.supabase.from('repair_interventions').select('*').order('created_at',{ascending:false});if(interventions.error)throw new Error('Interventions indisponibles.');
   const quotes=await context.supabase.from('repair_quotes').select('*').order('created_at',{ascending:false});if(quotes.error)throw new Error('Devis indisponibles.');
   const history=await context.supabase.from('repair_intervention_history').select('id,created_at,intervention_id,status').order('created_at');
+  const notifications=p.data?await context.supabase.from('repairer_notifications').select('id,intervention_id,quote_id,type,created_at,read_at').order('created_at',{ascending:false}).limit(100):{data:[],error:null};
+  if(notifications.error)throw new Error('Notifications indisponibles.');
   const own=(interventions.data??[]).filter(i=>i.repairer_id===p.data?.id);
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   const requests=p.data?.verified&&own.length?await supabaseAdmin.from('repair_requests').select('id,category,brand,model,issue,description,city,full_name,email,phone').in('id',own.map(i=>i.request_id)):{data:[]};
-  return {profile:p.data,interventions:own,quotes:quotes.data??[],history:history.data??[],requests:requests.data??[],clientQuotes:(quotes.data??[]).filter(q=>(interventions.data??[]).some(i=>i.id===q.intervention_id&&i.client_id===context.userId))};
+  return {profile:p.data,interventions:own,quotes:quotes.data??[],history:history.data??[],requests:requests.data??[],notifications:z.array(repairerNotificationSchema).parse(notifications.data??[]),clientQuotes:(quotes.data??[]).filter(q=>(interventions.data??[]).some(i=>i.id===q.intervention_id&&i.client_id===context.userId))};
 });
 export const saveProfessionalProfile=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>profileSchema.parse(d)).handler(async({data,context})=>{
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.from('repairer_profiles').upsert({...data,user_id:context.userId,verified:false},{onConflict:'user_id'});if(r.error)throw new Error('Enregistrement indisponible.');return true;

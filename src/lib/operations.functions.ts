@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { preferencesSchema, defaultPreferences, escalationResolution, type DashboardRequest, type EscalationEntry } from './operations-rules';
 import { escalationLevelsSchema } from './security-rules';
@@ -25,7 +26,7 @@ export const escalationHistory = createServerFn({ method: 'POST' }).handler(asyn
 
 export const requestsDashboard = createServerFn({ method: 'GET' }).handler(async () => {
   const { authorize } = await import('./security.server'); const { db } = await authorize('remove');
-  const r = await db.from('repair_requests').select('id,created_at,status,brand,model,category,city').order('created_at', { ascending: false }).limit(500);
+  const r = await db.from('repair_requests').select('id,created_at,status,brand,model,category,city').order('created_at', { ascending: false });
   if (r.error) throw new Error('Demandes indisponibles.');
   const ids = (r.data ?? []).map(x => x.id);
   const i = ids.length ? await db.from('repair_interventions').select('request_id,status,created_at').in('request_id', ids).order('created_at') : { data: [] as { request_id: string; status: string }[] };
@@ -37,4 +38,10 @@ export const notificationPreferences = createServerFn({ method: 'POST' }).middle
   if (data) { const s = await db.from('repairer_notification_preferences').upsert({ user_id: context.userId, ...data, updated_at: new Date().toISOString() }); if (s.error) throw new Error('Un profil réparateur est requis pour enregistrer vos préférences.'); return data; }
   const r = await db.from('repairer_notification_preferences').select('new_intervention,quote_response,intervention_reminder').eq('user_id', context.userId).maybeSingle();
   return r.data ?? defaultPreferences;
+});
+
+export const markRepairerNotificationRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from('repairer_notifications').update({ read_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', context.userId).is('read_at', null);
+  if (r.error) throw new Error('Notification indisponible.');
+  return true;
 });

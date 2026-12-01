@@ -597,6 +597,54 @@ export type Database = {
         }
         Relationships: []
       }
+      repairer_notifications: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          id: string
+          intervention_id: string
+          quote_id: string | null
+          read_at: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          intervention_id: string
+          quote_id?: string | null
+          read_at?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          intervention_id?: string
+          quote_id?: string | null
+          read_at?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repairer_notifications_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repairer_notifications_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "repair_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repairer_profiles: {
         Row: {
           city: string
@@ -673,6 +721,7 @@ export type Database = {
         Args: { p_email: string; p_user: string }
         Returns: boolean
       }
+      create_intervention_reminders: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
