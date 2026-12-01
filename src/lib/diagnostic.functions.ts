@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { diagnosticInputSchema, diagnosticSchema, validDiagnosticImage, canDiagnose, type Diagnostic } from './diagnostic-rules';
+import { z } from 'zod';
+import { diagnosticReviewSchema, validReview, type DiagnosticRecord, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage, canDiagnose, type Diagnostic } from './diagnostic-rules';
 
-export type DiagnosticResult = { ok: true; diagnostic: Diagnostic } | { ok: false; reason: 'credits' | 'rate' | 'unavailable' | 'refused' | 'invalid' };
+export type DiagnosticResult = { ok: true; diagnostic: Diagnostic; id: string | null } | { ok: false; reason: 'credits' | 'rate' | 'unavailable' | 'refused' | 'invalid' };
 
 export const generateDiagnostic = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
@@ -49,7 +50,10 @@ Suggest repair scope for an EDITABLE quotation draft. Monetary ranges are indica
       if (response.status !== 'completed') return { ok: false, reason: 'unavailable' };
       const text = messages.flatMap(item => item.content.flatMap(part => part.type === 'output_text' ? [part.text] : [])).join('');
       const diagnostic = diagnosticSchema.safeParse(JSON.parse(text));
-      return diagnostic.success ? { ok: true, diagnostic: diagnostic.data } : { ok: false, reason: 'unavailable' };
+      if (!diagnostic.success) return { ok: false, reason: 'unavailable' };
+      const saved = await supabaseAdmin.from('repair_diagnostics').insert({ intervention_id: data.interventionId, user_id: context.userId, description: data.description, photo_count: data.photos.length, result: diagnostic.data }).select('id').single();
+      if (saved.error) console.error('diagnostic_history_failed');
+      return { ok: true, diagnostic: diagnostic.data, id: saved.data?.id ?? null };
     } catch (error) {
       if (error instanceof GatewayError) {
         // Preserve correlation IDs, never descriptions, images or full provider payloads.
@@ -59,4 +63,32 @@ Suggest repair scope for an EDITABLE quotation draft. Monetary ranges are indica
       console.error('diagnostic_response_invalid');
       return { ok: false, reason: 'unavailable' };
     }
+  });
+export const diagnosticHistory = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ interventionId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }): Promise<DiagnosticRecord[]> => {
+    // RLS limits rows to the repairer who ran them.
+    const rows = await context.supabase.from('repair_diagnostics').select('id,created_at,description,photo_count,result,review,reviewed_at').eq('intervention_id', data.interventionId).order('created_at', { ascending: false }).limit(50);
+    if (rows.error) throw new Error('Historique indisponible.');
+    return rows.data.flatMap(row => {
+      const result = diagnosticSchema.safeParse(row.result);
+      if (!result.success) return [];
+      const review = diagnosticReviewSchema.omit({ id: true }).safeParse(row.review);
+      return [{ id: row.id, at: row.created_at, description: row.description, photoCount: row.photo_count, result: result.data, review: review.success ? review.data : null, reviewedAt: row.reviewed_at }];
+    });
+  });
+
+export const reviewDiagnostic = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => diagnosticReviewSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const row = await context.supabase.from('repair_diagnostics').select('id,result').eq('id', data.id).maybeSingle();
+    const result = diagnosticSchema.safeParse(row.data?.result);
+    if (row.error || !row.data || !result.success || !validReview(result.data, data)) throw new Error('Vérification impossible.');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { id, ...review } = data;
+    const saved = await supabaseAdmin.from('repair_diagnostics').update({ review, reviewed_at: new Date().toISOString() }).eq('id', id).eq('user_id', context.userId);
+    if (saved.error) throw new Error('Vérification impossible.');
+    return { ok: true };
   });

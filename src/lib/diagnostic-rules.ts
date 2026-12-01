@@ -41,3 +41,14 @@ export function validDiagnosticImage(url: string): boolean {
 export function canDiagnose(profile: { id: string; verified: boolean } | null, intervention: { repairer_id: string; status: string } | null) {
   return Boolean(profile?.verified && intervention?.repairer_id === profile.id && ['assigned', 'accepted', 'in_progress'].includes(intervention.status));
 }
+export const checkVerdicts = ['confirmed', 'ruled_out', 'not_done'] as const;
+export const diagnosticReviewSchema = z.object({
+  id: z.string().uuid(),
+  checks: z.array(z.enum(checkVerdicts)).max(8),
+  hypothesis: z.enum(['confirmed', 'partly', 'rejected']),
+  note: z.string().trim().max(1000),
+});
+export type DiagnosticReview = z.infer<typeof diagnosticReviewSchema>;
+export type DiagnosticRecord = { id: string; at: string; description: string; photoCount: number; result: Diagnostic; review: Omit<DiagnosticReview, 'id'> | null; reviewedAt: string | null };
+// A review must give one verdict per proposed check.
+export function validReview(result: Diagnostic, review: Pick<DiagnosticReview, 'checks'>) { return review.checks.length === result.checks.length; }

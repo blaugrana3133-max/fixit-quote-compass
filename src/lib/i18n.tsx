@@ -6,6 +6,13 @@ export type Locale = (typeof LOCALES)[number];
 
 const dict = {
   fr: {
+    "ai.verifyTitle": "Vérification du diagnostic",
+    "ai.verifyHelp": "Effectuez chaque contrôle proposé et indiquez son résultat avant d’utiliser l’analyse.",
+    "ai.v.confirmed": "Confirmé", "ai.v.ruled_out": "Écarté", "ai.v.not_done": "Non effectué",
+    "ai.hypothesis": "Hypothèse IA", "ai.h.confirmed": "Confirmée", "ai.h.partly": "Partiellement", "ai.h.rejected": "Infirmée",
+    "ai.note": "Note de vérification (facultatif)", "ai.saveReview": "Enregistrer la vérification", "ai.reviewSaved": "Vérification enregistrée.",
+    "ai.history": "Historique des diagnostics", "ai.historyEmpty": "Aucune analyse précédente.", "ai.provided": "Informations fournies", "ai.photoCount": "photo(s) analysée(s), non conservée(s)", "ai.pending": "À vérifier", "ai.reviewed": "Vérifié le",
+    "req.export": "Exporter en CSV",
     "ai.title": "Diagnostic préliminaire IA",
     "ai.description": "Observations sur la panne",
     "ai.photos": "Photos de l’appareil",
@@ -97,6 +104,13 @@ const dict = {
     "slogan": "Votre réparation, notre priorité.",
   },
   en: {
+    "ai.verifyTitle": "Diagnostic verification",
+    "ai.verifyHelp": "Perform each proposed check and record its result before using the analysis.",
+    "ai.v.confirmed": "Confirmed", "ai.v.ruled_out": "Ruled out", "ai.v.not_done": "Not done",
+    "ai.hypothesis": "AI hypothesis", "ai.h.confirmed": "Confirmed", "ai.h.partly": "Partly", "ai.h.rejected": "Rejected",
+    "ai.note": "Verification note (optional)", "ai.saveReview": "Save verification", "ai.reviewSaved": "Verification saved.",
+    "ai.history": "Diagnostic history", "ai.historyEmpty": "No previous analysis.", "ai.provided": "Information provided", "ai.photoCount": "photo(s) analysed, not stored", "ai.pending": "To verify", "ai.reviewed": "Verified on",
+    "req.export": "Export CSV",
     "ai.title": "AI preliminary diagnosis",
     "ai.description": "Fault observations",
     "ai.photos": "Device photos",

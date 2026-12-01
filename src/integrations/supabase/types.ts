@@ -20,6 +20,7 @@ export type Database = {
           user_id: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           user_id: string
@@ -38,6 +39,7 @@ export type Database = {
           email: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           email: string
@@ -60,6 +62,7 @@ export type Database = {
           id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           actor_hash: string
           alert_id: string
@@ -95,6 +98,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           alert_id: string
           audit_id: string
@@ -130,6 +134,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           alert_id: string
           created_at?: string
@@ -160,6 +165,7 @@ export type Database = {
           role: string
           row_count: number
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_hash: string
@@ -190,6 +196,7 @@ export type Database = {
           result: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           actor_hash: string
           alert_id: string
@@ -216,21 +223,22 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actor_hash: string
           created_at?: string
           expires_at: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           actor_hash?: string
           created_at?: string
           expires_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -242,6 +250,7 @@ export type Database = {
           id: string
           link_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string | null
@@ -261,7 +270,7 @@ export type Database = {
       quote_resume_links: {
         Row: {
           created_at: string
-          draft: Json
+          draft: NonNullable<Json>
           expires_at: string
           failed_attempts: number
           id: string
@@ -270,9 +279,10 @@ export type Database = {
           token_hash: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          draft: Json
+          draft: NonNullable<Json>
           expires_at: string
           failed_attempts?: number
           id?: string
@@ -283,7 +293,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          draft?: Json
+          draft?: NonNullable<Json>
           expires_at?: string
           failed_attempts?: number
           id?: string
@@ -306,6 +316,7 @@ export type Database = {
           status: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           actor_hash: string
           assignee?: string | null
@@ -342,6 +353,7 @@ export type Database = {
           last_attempt_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_id: string
           attempts?: number
@@ -378,15 +390,16 @@ export type Database = {
         Row: {
           backup_admin: string | null
           denied_threshold: number
-          escalation_levels: Json
+          escalation_levels: NonNullable<Json>
           id: number
           reminder_hours: number
           window_minutes: number
         }
+        ComputedFields: never
         Insert: {
           backup_admin?: string | null
           denied_threshold?: number
-          escalation_levels?: Json
+          escalation_levels?: NonNullable<Json>
           id?: number
           reminder_hours?: number
           window_minutes?: number
@@ -394,12 +407,57 @@ export type Database = {
         Update: {
           backup_admin?: string | null
           denied_threshold?: number
-          escalation_levels?: Json
+          escalation_levels?: NonNullable<Json>
           id?: number
           reminder_hours?: number
           window_minutes?: number
         }
         Relationships: []
+      }
+      repair_diagnostics: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          intervention_id: string
+          photo_count: number
+          result: NonNullable<Json>
+          review: NonNullable<Json>
+          reviewed_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          intervention_id: string
+          photo_count?: number
+          result: NonNullable<Json>
+          review?: NonNullable<Json>
+          reviewed_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          intervention_id?: string
+          photo_count?: number
+          result?: NonNullable<Json>
+          review?: NonNullable<Json>
+          reviewed_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_diagnostics_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       repair_intervention_history: {
         Row: {
@@ -409,6 +467,7 @@ export type Database = {
           intervention_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           actor_id: string
           created_at?: string
@@ -443,6 +502,7 @@ export type Database = {
           status: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
@@ -489,6 +549,7 @@ export type Database = {
           valid_until: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -537,6 +598,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           brand: string
           category: string
@@ -581,6 +643,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           intervention_reminder?: boolean
           new_intervention?: boolean
@@ -608,6 +671,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dedupe_key: string
@@ -658,6 +722,7 @@ export type Database = {
           user_id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           city: string
           company: string
@@ -690,6 +755,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -721,7 +787,10 @@ export type Database = {
         Args: { p_email: string; p_user: string }
         Returns: boolean
       }
-      create_intervention_reminders: { Args: never; Returns: undefined }
+      create_intervention_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -754,7 +823,7 @@ export type Database = {
         Returns: string
       }
       quote_alert_detail: { Args: { p_id: string }; Returns: Json }
-      quote_alert_list: { Args: never; Returns: Json }
+      quote_alert_list: { Args: Record<PropertyKey, never>; Returns: Json }
       quote_alert_resolve: {
         Args: {
           p_actor: string
@@ -794,13 +863,19 @@ export type Database = {
         }
         Returns: Json
       }
-      quote_notification_status: { Args: never; Returns: Json }
+      quote_notification_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       quote_record_attempt: { Args: { p_actor: string }; Returns: boolean }
       quote_renew_atomic: {
         Args: { p_email: string; p_hash: string; p_new_hash: string }
         Returns: Json
       }
-      quote_retention_cleanup: { Args: never; Returns: number }
+      quote_retention_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       quote_revoke_atomic: { Args: { p_hash: string }; Returns: undefined }
       quote_save_security_settings: {
         Args: {
@@ -812,7 +887,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      quote_security_reminders: { Args: never; Returns: undefined }
+      quote_security_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       respond_repair_quote: {
         Args: {
           p_id: string

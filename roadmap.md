@@ -38,6 +38,8 @@
 - [x] Annuaire réel des professionnels et création/suivi des devis
 - [ ] Vérifier les nouveaux parcours en navigateur et relier les nouvelles demandes au compte client — crédits disponibles requis
 - [x] Aide IA au diagnostic avec description/photos et suggestion de devis à vérifier
+- [ ] Parcours de vérification du diagnostic IA et des contrôles proposés
+- [ ] Historique des diagnostics par intervention (date, informations fournies)
 - [ ] Suivi analytique création, acceptation et refus des devis
 - [ ] E-mails sécurisés alertes et mises à jour de devis — domaine d’envoi à configurer
 - [x] Historique horodaté des escalades (motif, responsable, résolution)
@@ -45,3 +47,4 @@
 - [x] Préférences de notification des réparateurs
 - [x] Centre de notifications réparateur avec alertes reçues et historique
 - [x] Indicateurs des demandes reçues par statut et par période, calculés depuis les données enregistrées
+- [ ] Export CSV des demandes reçues et de leurs indicateurs

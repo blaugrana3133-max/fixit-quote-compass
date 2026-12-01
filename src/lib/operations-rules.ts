@@ -29,3 +29,14 @@ export function escalationResolution(status: string, comment: string | null | un
   if (status !== 'resolved') return status === 'investigating' ? 'investigating' : 'pending';
   return comment === 'verified' || comment === 'false_positive' || comment === 'mitigated' ? comment : 'resolved';
 }
+// CSV cells are quoted and neutralised against spreadsheet formula injection.
+export function csvCell(value: string | number) { let s = String(value); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }
+export function requestsCsv(rows: DashboardRequest[], labels: { status: (s: string) => string; period: Record<'total'|'day'|'week'|'month', string> }, now = Date.now()) {
+  const summary = summarizeRequests(rows, now);
+  const lines = [['Indicateur', 'Valeur'].map(csvCell).join(',')];
+  for (const key of ['total', 'day', 'week', 'month'] as const) lines.push([labels.period[key], summary.periods[key]].map(csvCell).join(','));
+  for (const status of requestStatuses) lines.push([labels.status(status), summary.byStatus[status]].map(csvCell).join(','));
+  lines.push('', ['Date', 'Statut', 'Catégorie', 'Marque', 'Modèle', 'Ville', 'Référence'].map(csvCell).join(','));
+  for (const r of rows) lines.push([r.at, labels.status(r.status), r.category, r.brand, r.model, r.city, r.id.slice(0, 8)].map(csvCell).join(','));
+  return '\ufeff' + lines.join('\r\n');
+}
