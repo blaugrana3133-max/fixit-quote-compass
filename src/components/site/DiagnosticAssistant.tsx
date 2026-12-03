@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
+import { useQueryClient } from '@tanstack/react-query';
+import { diagnosticHistoryKey } from './DiagnosticHistory';
 import { Camera, CheckCircle2, LoaderCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,6 +23,7 @@ function readPhoto(file: File): Promise<Photo> {
 export function DiagnosticAssistant({ interventionId }: { interventionId: string }) {
   const { t, locale } = useI18n();
   const analyse = useServerFn(generateDiagnostic);
+  const cache = useQueryClient();
   const [description, setDescription] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [consent, setConsent] = useState(false);
@@ -68,7 +71,10 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
           consent: true,
         },
       });
-      if (response.ok) setResult(response.diagnostic);
+      if (response.ok) {
+        setResult(response.diagnostic);
+        await cache.invalidateQueries({ queryKey: diagnosticHistoryKey(interventionId) });
+      }
       else setError(t(`ai.${response.reason}`));
     } catch {
       setError(t('ai.unavailable'));

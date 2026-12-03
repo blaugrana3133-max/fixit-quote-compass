@@ -1,6 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { PageShell } from "@/components/site/PageShell";
+import { createFileRoute } from "@tanstack/react-router";
+import { PublicInformation } from '@/components/site/PublicInformation';
 
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
@@ -15,10 +14,5 @@ export const Route = createFileRoute("/tarifs")({
 });
 
 function PTarifs() {
-  return (
-    <PageShell eyebrow='Tarifs' title='Tarifs' intro='La demande de devis est gratuite et sans engagement.'>
-      <p className="max-w-3xl text-lg leading-relaxed text-muted-foreground">{"Chaque réparateur fixe son propre prix dans son devis. Vous comparez les propositions avant d'accepter."}</p>
-      <Button asChild size="lg" className="mt-8 bg-gradient-primary"><Link to="/devis">Demander un devis gratuit</Link></Button>
-    </PageShell>
-  );
+  return <PublicInformation page="pricing" />;
 }

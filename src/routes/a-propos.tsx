@@ -1,6 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { PageShell } from "@/components/site/PageShell";
+import { createFileRoute } from "@tanstack/react-router";
+import { PublicInformation } from '@/components/site/PublicInformation';
 
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
@@ -15,10 +14,5 @@ export const Route = createFileRoute("/a-propos")({
 });
 
 function PAPropos() {
-  return (
-    <PageShell eyebrow='À propos' title='À propos de RepairNow' intro='Votre réparation, notre priorité.'>
-      <p className="max-w-3xl text-lg leading-relaxed text-muted-foreground">{"RepairNow met en relation particuliers et réparateurs professionnels vérifiés, pour prolonger la vie des appareils plutôt que les remplacer."}</p>
-      <Button asChild size="lg" className="mt-8 bg-gradient-primary"><Link to="/devis">Demander un devis gratuit</Link></Button>
-    </PageShell>
-  );
+  return <PublicInformation page="about" />;
 }

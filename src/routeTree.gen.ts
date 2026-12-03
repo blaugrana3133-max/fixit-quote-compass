@@ -19,6 +19,7 @@ import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DevisRouteImport } from './routes/devis'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as ReparationsRouteImport } from './routes/reparations'
 import { Route as TarifsRouteImport } from './routes/tarifs'
@@ -78,6 +79,11 @@ const CookiesRoute = CookiesRouteImport.update({
 const DevisRoute = DevisRouteImport.update({
   id: '/devis',
   path: '/devis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
+  '/faq': typeof FaqRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
+  '/faq': typeof FaqRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
+  '/faq': typeof FaqRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
+    | '/faq'
     | '/mentions-legales'
     | '/reparations'
     | '/tarifs'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
+    | '/faq'
     | '/mentions-legales'
     | '/reparations'
     | '/tarifs'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
+    | '/faq'
     | '/mentions-legales'
     | '/reparations'
     | '/tarifs'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
   DevisRoute: typeof DevisRoute
+  FaqRoute: typeof FaqRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   ReparationsRoute: typeof ReparationsRoute
   TarifsRoute: typeof TarifsRoute
@@ -367,6 +380,13 @@ declare module '@tanstack/react-router' {
       path: '/devis'
       fullPath: '/devis'
       preLoaderRoute: typeof DevisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mentions-legales': {
@@ -482,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
   DevisRoute: DevisRoute,
+  FaqRoute: FaqRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   ReparationsRoute: ReparationsRoute,
   TarifsRoute: TarifsRoute,

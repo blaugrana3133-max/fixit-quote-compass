@@ -40,3 +40,9 @@ use the editor.
 - Escalation levels use ordered elapsed delays and role-validated administrator recipients; notifications are deduplicated per recipient, alert and level to keep hourly retries safe.
 - Professional access uses verified owner profiles and assigned interventions; client quote actions require participant ownership and version checks, and initial admin activation requires a pre-authorized identity plus an atomic one-time claim.
 <!-- AGENT-MEMORY:END -->
+
+- Diagnostic history and verification are intervention-scoped and query-cache invalidated after writes, so previous analyses remain available without resending images to AI.
+- Post-login destinations use a fixed client/professional allowlist, so browser storage cannot redirect users to arbitrary sites or confer roles.
+- Request dashboard indicators and CSV exports use the same filtered rows, so downloaded totals match the visible activity.
+- Shared public information pages use dictionary keys and one unframed layout, so French and English content stay aligned.
+- Professional activity summaries use only the verified repairer's assigned request DTOs and assignment dates, so exports cannot expose other workshops' activity.

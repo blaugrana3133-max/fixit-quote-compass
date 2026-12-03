@@ -10,7 +10,7 @@ export function SiteFooter() {
           <p className="text-sm opacity-70">Votre réparation, notre priorité.</p>
         </div>
         <FooterCol title="Plateforme" links={[["/reparations","Nos réparations"],["/trouver-un-reparateur","Trouver un réparateur"],["/devis","Demander un devis"],["/tarifs","Tarifs"]] as [NonNullable<LinkProps["to"]>, string][]} />
-        <FooterCol title="Entreprise" links={[["/a-propos","À propos"],["/comment-ca-marche","Comment ça marche"],["/contact","Contact"]] as [NonNullable<LinkProps["to"]>, string][]} />
+        <FooterCol title="Entreprise" links={[["/a-propos","À propos"],["/comment-ca-marche","Comment ça marche"],["/faq","Questions fréquentes"],["/contact","Contact"]] as [NonNullable<LinkProps["to"]>, string][]} />
         <FooterCol title="Informations légales" links={[["/mentions-legales","Mentions légales"],["/confidentialite","Confidentialité"],["/cookies","Cookies"],["/cgu","CGU"]] as [NonNullable<LinkProps["to"]>, string][]} />
       </div>
       <div className="border-t border-night-foreground/10 py-6 text-center text-xs opacity-60">© {new Date().getFullYear()} RepairNow</div>
