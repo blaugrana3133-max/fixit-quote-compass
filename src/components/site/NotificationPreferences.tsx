@@ -5,11 +5,78 @@ import { Switch } from '@/components/ui/switch';
 import { notificationPreferences } from '@/lib/operations.functions';
 import { notificationTypes, defaultPreferences, type Preferences } from '@/lib/operations-rules';
 import { useI18n } from '@/lib/i18n';
-export function NotificationPreferences(){
-  const {t}=useI18n();const fn=useServerFn(notificationPreferences);const [prefs,setPrefs]=useState<Preferences>(defaultPreferences);const [msg,setMsg]=useState('');const [error,setError]=useState('');
-  useEffect(()=>{fn({data:undefined}).then(setPrefs).catch(()=>{});},[fn]);
-  async function toggle(k:keyof Preferences,v:boolean){const next={...prefs,[k]:v};setPrefs(next);setMsg('');setError('');try{await fn({data:next});setMsg(t('prefs.saved'));}catch(e){setPrefs(prefs);setError(e instanceof Error?e.message:t('work.error'));}}
-  return <section className="border-b pb-6 space-y-3"><h2 className="text-xl font-semibold flex items-center gap-2"><Bell className="text-primary"/>{t('prefs.title')}</h2>
-    {notificationTypes.map(k=><label key={k} className="flex items-center justify-between gap-4 max-w-xl"><span>{t(`prefs.${k}`)}</span><Switch checked={prefs[k]} onCheckedChange={v=>void toggle(k,v)} aria-label={t(`prefs.${k}`)}/></label>)}
-    {msg&&<p role="status" className="text-primary text-sm">{msg}</p>}{error&&<p role="alert" className="text-destructive text-sm">{error}</p>}</section>;
+
+export function NotificationPreferences() {
+  const { t } = useI18n();
+  const savePreferences = useServerFn(notificationPreferences);
+  const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<'work.error' | ''>('');
+
+  useEffect(() => {
+    let active = true;
+
+    savePreferences({ data: undefined })
+      .then((saved) => {
+        if (active) setPreferences(saved);
+      })
+      .catch(() => {
+        if (active) setError('work.error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [savePreferences]);
+
+  async function toggle(key: keyof Preferences, value: boolean) {
+    // Serialise preference writes: rapid toggles could otherwise complete out
+    // of order and leave the server with an older value than the visible UI.
+    if (saving || loading) return;
+
+    const previous = preferences;
+    const next = { ...previous, [key]: value };
+    setPreferences(next);
+    setSaving(true);
+    setMessage('');
+    setError('');
+
+    try {
+      const saved = await savePreferences({ data: next });
+      setPreferences(saved);
+      setMessage(t('prefs.saved'));
+    } catch {
+      setPreferences(previous);
+      setError('work.error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 border-b pb-6" aria-labelledby="notification-preferences-title" aria-busy={loading || saving}>
+      <h2 id="notification-preferences-title" className="flex items-center gap-2 text-xl font-semibold">
+        <Bell className="text-primary" aria-hidden="true" />
+        {t('prefs.title')}
+      </h2>
+      {notificationTypes.map((key) => (
+        <label key={key} className="flex max-w-xl items-center justify-between gap-4">
+          <span>{t(`prefs.${key}`)}</span>
+          <Switch
+            checked={preferences[key]}
+            disabled={loading || saving}
+            onCheckedChange={(value) => void toggle(key, value)}
+            aria-label={t(`prefs.${key}`)}
+          />
+        </label>
+      ))}
+      {message && <p role="status" className="text-sm text-primary">{message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{t(error)}</p>}
+    </section>
+  );
 }

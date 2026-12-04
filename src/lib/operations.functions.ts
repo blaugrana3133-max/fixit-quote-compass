@@ -45,3 +45,14 @@ export const markRepairerNotificationRead = createServerFn({ method: 'POST' }).m
   if (r.error) throw new Error('Notification indisponible.');
   return true;
 });
+
+
+export const markAllRepairerNotificationsRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase
+    .from('repairer_notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('user_id', context.userId)
+    .is('read_at', null);
+  if (r.error) throw new Error('Notifications indisponibles.');
+  return true;
+});

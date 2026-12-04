@@ -1,14 +1,7 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
+
+# Les routes privées et les liens de reprise portent leurs propres directives noindex.
+# Les laisser explorables permet aux moteurs de lire ces directives ; robots.txt ne protège
+# jamais les données et les contrôles d’accès de l’application restent indispensables.
+Sitemap: https://fixfinder-repair-network.lovable.app/sitemap.xml

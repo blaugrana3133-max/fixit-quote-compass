@@ -1,11 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { BarChart3, Inbox, Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BarChart3, Inbox } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { requestsDashboard } from '@/lib/operations.functions';
-import { filterRequests, requestStatuses, summarizeRequests, requestsCsv } from '@/lib/operations-rules';
+import { filterRequests, requestStatuses, summarizeRequests } from '@/lib/operations-rules';
 import { useI18n } from '@/lib/i18n';
 
 const options = queryOptions({ queryKey: ['requests-dashboard'], queryFn: () => requestsDashboard() });
@@ -33,7 +32,7 @@ function Dashboard() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const rows = filterRequests(data, status, from, to);
-  const summary = summarizeRequests(rows);
+  const summary = summarizeRequests(data);
   const label = (value: string) => (requestStatuses as readonly string[]).includes(value) ? t(`req.${value as typeof requestStatuses[number]}`) : value;
   const periods = [
     { key: 'total', label: t('req.total') },
@@ -44,12 +43,7 @@ function Dashboard() {
 
   return (
     <section className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="flex items-center gap-3 text-3xl font-bold"><Inbox className="text-primary" />{t('req.title')}</h1><Button variant="outline" onClick={() => {
-        const csv = requestsCsv(rows, { status: label, period: { total: t('req.total'), day: t('req.last24'), week: t('req.last7'), month: t('req.last30') } });
-        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        const link = document.createElement('a'); link.href = url; link.download = `repairnow-demandes-${new Date().toISOString().slice(0, 10)}.csv`; link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }}><Download />{t('req.export')}</Button></div>
+      <h1 className="flex items-center gap-3 text-3xl font-bold"><Inbox className="text-primary" />{t('req.title')}</h1>
 
       <section aria-labelledby="period-summary" className="space-y-3">
         <h2 id="period-summary" className="flex items-center gap-2 text-xl font-semibold"><BarChart3 className="text-primary" />{t('req.summaryPeriod')}</h2>
@@ -73,7 +67,7 @@ function Dashboard() {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b"><tr><th className="py-3">{t('security.date')}</th><th>{t('req.status')}</th><th>{t('req.device')}</th><th>{t('work.city')}</th><th>{t('req.reference')}</th></tr></thead>
+          <thead className="border-b"><tr><th className="py-3">{t('security.date')}</th><th>{t('req.status')}</th><th>Appareil</th><th>Ville</th><th>Réf.</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.id} className="border-b"><td className="whitespace-nowrap py-3 pr-3">{new Date(row.at).toLocaleString(locale)}</td><td className="pr-3">{label(row.status)}</td><td className="pr-3">{row.category} · {row.brand} {row.model}</td><td className="pr-3">{row.city}</td><td className="font-mono">{row.id.slice(0, 8)}</td></tr>)}</tbody>
         </table>
         {!rows.length && <p className="py-8 text-muted-foreground">{t('req.empty')}</p>}

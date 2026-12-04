@@ -4,7 +4,7 @@ import { PageShell } from "@/components/site/PageShell";
 
 export const Route = createFileRoute("/mentions-legales")({
   head: () => ({
-    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+    meta: [{ name: "robots", content: "noindex, nofollow" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { title: "Mentions légales — RepairNow" },
       { name: "description", content: "Document à compléter et à faire valider avant la mise en ligne." },
       { property: "og:title", content: "Mentions légales — RepairNow" },

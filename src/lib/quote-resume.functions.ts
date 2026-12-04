@@ -32,7 +32,11 @@ async function issueLink(draft: Draft) {
 
 async function findLink(token: string) {
   const db = await admin();
-  const { data } = await db.from("quote_resume_links").select("id, draft, expires_at, used_at, failed_attempts, revoked_at").eq("token_hash", await sha256(token)).maybeSingle();
+  const { data, error } = await db.from("quote_resume_links").select("id, draft, expires_at, used_at, failed_attempts, revoked_at").eq("token_hash", await sha256(token)).maybeSingle();
+  if (error) {
+    console.error("resume link lookup failed", error.message);
+    throw new Error("Lien de reprise indisponible. Réessayez.");
+  }
   return data;
 }
 
@@ -61,7 +65,11 @@ export const redeemResumeLink = createServerFn({ method: "POST" })
     const state = linkState(row);
     if (state !== "usable") { await logEvent(`resume_${state}`, row.id); return { ok: false, reason: state }; }
     // Atomic one-time consumption.
-    const { data: claimed } = await db.from("quote_resume_links").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString()).lt("failed_attempts",5).select("id");
+    const { data: claimed, error: claimError } = await db.from("quote_resume_links").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString()).lt("failed_attempts",5).select("id");
+    if (claimError) {
+      console.error("resume link claim failed", claimError.message);
+      throw new Error("Lien de reprise indisponible. Réessayez.");
+    }
     if (!claimed?.length) { await logEvent("resume_used", row.id); return { ok: false, reason: "used" }; }
     const parsed = draftSchema.safeParse(row.draft);
     if (!parsed.success) { await logEvent("resume_corrupt", row.id); return { ok: false, reason: "invalid" }; }

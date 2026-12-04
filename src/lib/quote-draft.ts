@@ -16,9 +16,60 @@ export const draftSchema = z.object({
     city: z.string().max(100), postalCode: z.string().max(5),
   }),
   folder: z.string().uuid(),
-  photos: z.array(z.object({ path: z.string().regex(/^requests\/[\w-]+\/[\w.-]+$/), name: z.string().max(200) })).max(5),
+  photos: z.array(z.object({
+    path: z.string().regex(/^requests\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$/i),
+    name: z.string().trim().min(1).max(200),
+  })).max(5),
+}).superRefine((draft, ctx) => {
+  // Uploaded photo paths must belong to this draft's own UUID folder.
+  const expectedPrefix = `requests/${draft.folder}/`;
+  draft.photos.forEach((photo, index) => {
+    if (!photo.path.startsWith(expectedPrefix)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['photos', index, 'path'], message: 'Photo path does not match the draft folder' });
+    }
+  });
 });
 export type Draft = z.infer<typeof draftSchema>;
+
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export type PhotoValidationError = "format" | "size" | "signature";
+
+/** Validate the browser MIME type, byte limit and file signature before upload. */
+export function getPhotoValidationError(
+  mime: string,
+  size: number,
+  signature: Uint8Array,
+): PhotoValidationError | null {
+  if (!photoExtensionForMime(mime)) return "format";
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_PHOTO_BYTES) return "size";
+  if (!hasValidPhotoSignature(mime, signature)) return "signature";
+  return null;
+}
+
+/** Return a fixed, safe extension based on the verified browser MIME type. */
+export function photoExtensionForMime(mime: string): 'jpg' | 'png' | 'webp' | 'heic' | null {
+  switch (mime.toLowerCase()) {
+    case 'image/jpeg': return 'jpg';
+    case 'image/png': return 'png';
+    case 'image/webp': return 'webp';
+    case 'image/heic': return 'heic';
+    default: return null;
+  }
+}
+
+/** Check the file signature as well as its browser-reported MIME type before upload. */
+export function hasValidPhotoSignature(mime: string, bytes: Uint8Array): boolean {
+  const type = mime.toLowerCase();
+  if (type === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (type === 'image/png') return bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => bytes[i] === v);
+  if (type === 'image/webp') return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  if (type === 'image/heic') {
+    if (bytes.length < 12 || String.fromCharCode(...bytes.slice(4, 8)) !== 'ftyp') return false;
+    const brands = String.fromCharCode(...bytes.slice(8, 12));
+    return ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brands);
+  }
+  return false;
+}
 
 /** Returns a valid draft or null (corrupt / tampered data is discarded). */
 export function parseDraft(raw: string | null): Draft | null {
@@ -48,7 +99,9 @@ export function saveDraft(storage: Pick<Storage, "setItem">, d: Draft): SaveStat
 }
 
 export function isResumeLinkUsable(row: { expires_at: string; used_at: string | null }, now = new Date()) {
-  return row.used_at === null && new Date(row.expires_at).getTime() > now.getTime();
+  const expiresAt = new Date(row.expires_at).getTime();
+  // Fail closed when the expiration is missing or malformed.
+  return row.used_at === null && Number.isFinite(expiresAt) && expiresAt > now.getTime();
 }
 
 export const MAX_RESUME_ATTEMPTS = 5;
@@ -60,7 +113,9 @@ export function linkState(row: LinkRow, now = new Date()): LinkState {
   if (row.revoked_at) return "revoked";
   if (row.failed_attempts >= MAX_RESUME_ATTEMPTS) return "locked";
   if (row.used_at !== null) return "used";
-  if (new Date(row.expires_at).getTime() <= now.getTime()) return "expired";
+  const expiresAt = new Date(row.expires_at).getTime();
+  // Treat malformed/missing expiration timestamps as expired (fail closed).
+  if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) return "expired";
   return "usable";
 }
 

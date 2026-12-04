@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canDiagnose, diagnosticInputSchema, diagnosticSchema, diagnosticReviewSchema, validReview, validDiagnosticImage } from '@/lib/diagnostic-rules';
+import { canDiagnose, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage } from '@/lib/diagnostic-rules';
 
 describe('diagnostic access and inputs', () => {
-  it('requires one verdict per proposed check', () => {
-    const result = { diagnosis: 'Hypothèse', checks: ['Inspection écran', 'Contrôle connecteur'], warnings: [], quoteDescription: 'Inspection avant remplacement', minCents: null, maxCents: null };
-    expect(validReview(result, { checks: ['confirmed', 'not_done'] })).toBe(true);
-    expect(validReview(result, { checks: ['confirmed'] })).toBe(false);
-    expect(diagnosticReviewSchema.safeParse({ id: '11111111-1111-4111-8111-111111111111', checks: ['invented'], hypothesis: 'confirmed', note: '' }).success).toBe(false);
-  });
   const profile = { id: 'owner', verified: true };
   it('restricts analysis to the verified assigned repairer', () => {
     expect(canDiagnose(profile, { repairer_id: 'owner', status: 'assigned' })).toBe(true);

@@ -24,13 +24,51 @@ export function filterRequests(rows: DashboardRequest[], status: string, from: s
   const start = from ? new Date(from + 'T00:00:00').getTime() : -Infinity; const end = to ? new Date(to + 'T23:59:59.999').getTime() : Infinity;
   return rows.filter(r => (!status || r.status === status) && new Date(r.at).getTime() >= start && new Date(r.at).getTime() <= end);
 }
+
+export type ClientProgressEvent = { at: string; status: string };
+export function clientRequestProgress(
+  request: { status: string; created_at: string },
+  interventions: { id: string; status: string; created_at: string }[],
+  history: { intervention_id: string; status: string; created_at: string }[],
+) {
+  // A request can have more than one assigned professional; display the most
+  // recently created intervention and only its own recorded history.
+  // A single pass avoids allocating and sorting a copy of the full list.
+  const latest = interventions.reduce<(typeof interventions)[number] | undefined>((current, candidate) => {
+    if (!current) return candidate;
+    return new Date(candidate.created_at).getTime() > new Date(current.created_at).getTime()
+      ? candidate
+      : current;
+  }, undefined);
+  if (!latest) return { status: request.status, events: [{ at: request.created_at, status: request.status }] as ClientProgressEvent[] };
+  const events: ClientProgressEvent[] = [
+    { at: request.created_at, status: request.status },
+    { at: latest.created_at, status: 'assigned' },
+    ...history
+      .filter((event) => event.intervention_id === latest.id)
+      .map((event) => ({ at: event.created_at, status: event.status })),
+  ];
+  const unique = new Map<string, ClientProgressEvent>();
+  for (const event of events) unique.set(`${event.at}:${event.status}`, event);
+  return {
+    status: latest.status,
+    events: [...unique.values()].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()),
+  };
+}
+
 export type EscalationEntry = { at: string; alert: string; level: number; delayHours: number; responsible: string; resolution: 'pending' | 'investigating' | 'verified' | 'false_positive' | 'mitigated' | 'resolved'; resolvedAt: string | null };
 export function escalationResolution(status: string, comment: string | null | undefined): EscalationEntry['resolution'] {
   if (status !== 'resolved') return status === 'investigating' ? 'investigating' : 'pending';
   return comment === 'verified' || comment === 'false_positive' || comment === 'mitigated' ? comment : 'resolved';
 }
 // CSV cells are quoted and neutralised against spreadsheet formula injection.
-export function csvCell(value: string | number) { let s = String(value); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }
+export function csvCell(value: string | number) {
+  const text = String(value);
+  // Excel and compatible spreadsheet apps may ignore leading whitespace/control
+  // characters before interpreting a formula. Neutralise the first meaningful char.
+  const safe = /^[\s\u0000-\u001f\uFEFF]*[=+@-]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
 export function requestsCsv(rows: DashboardRequest[], labels: { status: (s: string) => string; period: Record<'total'|'day'|'week'|'month', string> }, now = Date.now()) {
   const summary = summarizeRequests(rows, now);
   const lines = [['Indicateur', 'Valeur'].map(csvCell).join(',')];

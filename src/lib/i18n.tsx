@@ -6,61 +6,6 @@ export type Locale = (typeof LOCALES)[number];
 
 const dict = {
   fr: {
-    "public.faq": "Questions fréquentes",
-    "public.how.title": "Comment ça marche",
-    "public.how.intro": "De la panne au devis, gardez la main sur votre réparation.",
-    "public.how.1.title": "Décrivez votre panne",
-    "public.how.1.text": "Indiquez votre appareil, sa marque, son modèle et les symptômes observés. Ajoutez des photos si elles aident à comprendre la panne, sans données personnelles.",
-    "public.how.2.title": "Trouvez un professionnel",
-    "public.how.2.text": "Consultez les réparateurs vérifiés dans l’annuaire. Les demandes peuvent être affectées à un professionnel par l’administration ; la disponibilité dépend des ateliers inscrits dans votre zone.",
-    "public.how.3.title": "Examinez votre devis",
-    "public.how.3.text": "Retrouvez la proposition dans votre espace client : détail de la réparation, montant TTC et date de validité. Acceptez ou refusez avant son expiration, après avoir demandé les précisions nécessaires au professionnel.",
-    "public.how.4.title": "Suivez l’intervention",
-    "public.how.4.text": "Le réparateur met à jour l’état de l’intervention dans son espace. Convenez directement avec lui des modalités de dépôt, de retour et des précautions concernant vos données.",
-    "public.pricing.title": "Tarifs de réparation",
-    "public.pricing.intro": "La demande de devis est gratuite et sans engagement.",
-    "public.pricing.1.title": "Demande de devis gratuite",
-    "public.pricing.1.text": "Décrivez votre panne sans régler de frais de demande de devis. Le prix de la réparation est fixé par le professionnel, et non par RepairNow.",
-    "public.pricing.2.title": "Un prix propre à votre appareil",
-    "public.pricing.2.text": "La panne, le modèle, les pièces nécessaires et la main-d’œuvre influencent le montant proposé. Une inspection peut être nécessaire avant de confirmer la réparation.",
-    "public.pricing.3.title": "Un devis à examiner",
-    "public.pricing.3.text": "Vérifiez le montant TTC, les travaux prévus et la durée de validité. Demandez au réparateur de préciser les pièces utilisées, les éventuels frais de diagnostic et les conditions de garantie.",
-    "public.pricing.4.title": "Paiement avec le professionnel",
-    "public.pricing.4.text": "Le paiement en ligne n’est pas encore activé sur RepairNow. Convenez des modalités de règlement directement avec votre réparateur ; accepter un devis ne déclenche aucun paiement sur le site.",
-    "public.about.title": "À propos de RepairNow",
-    "public.about.intro": "Votre réparation, notre priorité.",
-    "public.about.1.title": "Réparer plutôt que remplacer",
-    "public.about.1.text": "RepairNow facilite la mise en relation entre les particuliers et les professionnels pour examiner les possibilités de réparation de leurs appareils.",
-    "public.about.2.title": "Des professionnels vérifiés",
-    "public.about.2.text": "Une fiche professionnelle doit être validée par l’administration avant d’apparaître dans l’annuaire public. Les résultats dépendent des professionnels réellement inscrits.",
-    "public.about.3.title": "Votre décision, votre devis",
-    "public.about.3.text": "Le réparateur décrit son intervention et fixe son prix. Vous pouvez examiner sa proposition puis l’accepter ou la refuser dans votre espace client.",
-    "public.about.4.title": "Un diagnostic reste professionnel",
-    "public.about.4.text": "Les outils IA assistent le réparateur avec des hypothèses et des messages à relire. Ils ne remplacent ni l’inspection de l’appareil, ni les contrôles de sécurité, ni un devis confirmé.",
-    "faq.intro": "Les réponses essentielles avant de confier votre appareil.",
-    "faq.1.q": "La demande de devis est-elle payante ?",
-    "faq.1.a": "Non, la demande de devis est gratuite et sans engagement. La réparation elle-même est facturée selon le devis du professionnel.",
-    "faq.2.q": "Comment un réparateur apparaît-il dans l’annuaire ?",
-    "faq.2.a": "Il crée sa fiche professionnelle puis attend la validation de l’administration. Seuls les profils vérifiés sont affichés publiquement.",
-    "faq.3.q": "Où retrouver et accepter mon devis ?",
-    "faq.3.a": "Connectez-vous et ouvrez « Espace client », puis « Mes devis ». Une proposition encore valable peut être acceptée ou refusée par le client concerné.",
-    "faq.4.q": "Les outils IA confirment-ils la panne ?",
-    "faq.4.a": "Non. Ils proposent un diagnostic préliminaire que le réparateur doit vérifier par des contrôles et une inspection. Les montants suggérés sont indicatifs et ne constituent pas un devis envoyé.",
-    "faq.5.q": "Puis-je payer en ligne ?",
-    "faq.5.a": "Le paiement en ligne n’est pas activé pour le moment. Accordez-vous directement avec le professionnel sur le règlement ; aucune transaction ne se déclenche lors de l’acceptation d’un devis.",
-    "faq.6.q": "Que faire avant de remettre mon appareil ?",
-    "faq.6.a": "Si cela peut être fait sans danger, sauvegardez vos données et retirez vos supports amovibles. Ne transmettez pas de mots de passe dans les descriptions ou photos. Pour une batterie abîmée ou un appareil électrique dangereux, demandez des consignes au professionnel.",
-    "error.title": "Cette page est indisponible",
-    "error.text": "Réessayez ou revenez à l’accueil. Les pages d’administration nécessitent un accès autorisé.",
-    "error.retry": "Réessayer",
-    "error.home": "Retour à l’accueil",
-    "error.notFound": "Page introuvable",
-    "error.notFoundText": "Cette adresse n’existe pas ou la page a été déplacée.",
-    'login.intro': 'Choisissez votre espace RepairNow.',
-    'login.client': 'Espace client', 'login.clientText': 'Retrouvez vos devis et les propositions de réparation.',
-    'login.proText': 'Retrouvez vos interventions, vos devis et votre fiche professionnelle.',
-    'login.clientEnter': 'Accéder à mes devis', 'login.proEnter': 'Accéder à mon espace pro',
-    'req.device': 'Appareil', 'req.reference': 'Référence',
     "ai.verifyTitle": "Vérification du diagnostic",
     "ai.verifyHelp": "Effectuez chaque contrôle proposé et indiquez son résultat avant d’utiliser l’analyse.",
     "ai.v.confirmed": "Confirmé", "ai.v.ruled_out": "Écarté", "ai.v.not_done": "Non effectué",
@@ -112,6 +57,13 @@ const dict = {
     "work.save": "Soumettre pour vérification",
     "work.pending": "Vérification en attente",
     "work.verified": "Professionnel vérifié",
+    "work.performance": "Activité de votre entreprise",
+    "work.metricTotal": "Total",
+    "work.metricActive": "En cours",
+    "work.metricCompleted": "Terminées",
+    "work.metricDeclined": "Refusées",
+    "work.metricMonth": "Ce mois-ci",
+    "work.completionRate": "Taux de clôture",
     "work.interventions": "Interventions",
     "work.empty": "Aucune intervention affectée.",
     "work.error": "Action indisponible. Vérifiez les informations et réessayez.",
@@ -182,70 +134,15 @@ const dict = {
     "work.profileNotice": "Toute modification de la fiche nécessite une nouvelle vérification.",
 
     'security.role':'Rôle','security.action':'Action','security.result':'Résultat','security.from':'Du','security.to':'Au','security.search':'Recherche','security.settings':'Réglages des alertes','security.denied':'Refus avant alerte','security.minutes':'Fenêtre (minutes)','security.hours':'Rappel après (heures)','security.save':'Enregistrer','security.reason':'Commentaire de résolution obligatoire','security.verified':'Incident vérifié et clôturé','security.false_positive':'Faux positif confirmé','security.mitigated':'Mesures de protection appliquées','security.assign':'Me l’assigner','security.unassign':'Retirer le responsable','security.triggers':'Événements déclencheurs','security.overdue':'Délai de traitement dépassé','security.batchExport':'Exporter le bilan groupé','security.deliveries':'Livraison des notifications','security.pending':'En attente','security.sent':'Envoyée','security.failed_delivery':'En échec','security.attempts':'Tentatives','security.resend':'Renvoyer','security.backup':'Je suis l’administrateur de secours','security.escalated':'Escalade : alerte non traitée','security.timeline':'Chronologie','security.comment':'Commentaire','security.assignment':'Responsable','security.by':'par','esc.title':'Historique des escalades','esc.date':'Date','esc.reason':'Motif','esc.owner':'Responsable','esc.resolution':'Résolution','esc.reasonText':'Niveau {l} : non traitée après {h} h','esc.pending':'Non traitée','esc.investigating':'En cours d’analyse','esc.resolved':'Résolue','esc.empty':'Aucune escalade sur les 90 derniers jours.','req.title':'Demandes reçues','req.status':'Statut','req.from':'Du','req.to':'Au','req.all':'Tous','req.count':'demande(s)','req.empty':'Aucune demande ne correspond aux filtres.','req.nouvelle':'Nouvelle','req.assigned':'Affectée','req.accepted':'Acceptée','req.declined':'Refusée','req.in_progress':'En cours','req.completed':'Terminée','prefs.title':'Préférences de notification','prefs.new_intervention':'Nouvelle intervention affectée','prefs.quote_response':'Réponse d’un client à un devis','prefs.intervention_reminder':'Rappel d’intervention en attente','prefs.saved':'Préférences enregistrées.',
-    'notice.title':'Centre de notifications','notice.all':'Toutes','notice.unread':'Non lues','notice.empty':'Aucune notification à afficher.','notice.markRead':'Marquer comme lue','notice.read':'Lue le','notice.open':'Voir l’intervention','notice.new_intervention':'Nouvelle intervention affectée','notice.quote_accepted':'Un client a accepté votre devis','notice.quote_declined':'Un client a refusé votre devis','notice.intervention_reminder':'Intervention en attente depuis plus de 24 h',
+    'notice.title':'Centre de notifications','notice.all':'Toutes','notice.unread':'Non lues','notice.empty':'Aucune notification à afficher.','notice.markRead':'Marquer comme lue','notice.markAllRead':'Tout marquer comme lu','notice.markAllError':'Impossible de marquer toutes les notifications comme lues. Réessayez.','notice.read':'Lue le','notice.open':'Voir l’intervention','notice.new_intervention':'Nouvelle intervention affectée','notice.quote_accepted':'Un client a accepté votre devis','notice.quote_declined':'Un client a refusé votre devis','notice.intervention_reminder':'Intervention en attente depuis plus de 24 h',
     'req.summaryPeriod':'Demandes par période','req.summaryStatus':'Demandes par statut','req.total':'Total enregistré','req.last24':'Dernières 24 h','req.last7':'7 derniers jours','req.last30':'30 derniers jours',
     'security.title':'Journal de sécurité','security.refresh':'Actualiser','security.alerts':'Alertes','security.audit':'Audit','security.events':'Événements','security.export':'Préparer un export masqué','security.download':'Télécharger CSV','security.retention':'Conservation : 90 jours. Les exports expirent avec leurs événements sources.','security.error':'Opération indisponible. Réessayez.','security.severity':'Sévérité','security.status':'Statut','security.all':'Tous','security.minimum':'Occurrences minimum','security.critical':'Critique','security.high':'Élevée','security.medium':'Modérée','security.open':'Ouverte','security.investigating':'En cours','security.resolved':'Résolue','security.applyStatus':'Statut à appliquer','security.process':'Traiter la sélection','security.confirm':'Confirmer','security.cancel':'Annuler','security.success':'Réussies','security.conflict':'Mise à jour récente : actualisez','security.remaining':'Restantes','security.failed':'Échecs','security.retry':'Relancer uniquement les échecs','security.date':'Date','security.event':'Événement','security.count':'Occurrences','security.details':'Détails','security.select':'Sélectionner','security.empty':'Aucun événement correspondant.','security.similar':'Alertes similaires','security.history':'Historique individuel','security.before':'Supprimer les événements antérieurs au','security.delete':'Supprimer','security.deleteConfirm':'Supprimer ces événements et révoquer les exports existants ?','security.login':'Continuer avec Google','security.logout':'Se déconnecter','security.admin':'Administration sécurité','security.revoke':'Révoquer le lien','security.revoked':'Lien révoqué',
     "nav.home": "Accueil", "nav.repairs": "Nos réparations", "nav.how": "Comment ça marche",
     "nav.find": "Trouver un réparateur", "nav.pricing": "Tarifs", "nav.about": "À propos",
-    "nav.contact": "Contact", "nav.login": "Se connecter", "nav.quote": "Obtenir un devis",
+    "nav.contact": "Contact", "nav.training": "Formation", "nav.login": "Se connecter", "nav.quote": "Obtenir un devis",
     "slogan": "Votre réparation, notre priorité.",
   },
   en: {
-    "public.faq": "Frequently asked questions",
-    "public.how.title": "How it works",
-    "public.how.intro": "From fault to quote, stay in control of your repair.",
-    "public.how.1.title": "Describe the fault",
-    "public.how.1.text": "Specify your device, brand, model and symptoms. Add useful photos without personal information.",
-    "public.how.2.title": "Find a professional",
-    "public.how.2.text": "Browse verified repairers. Administrators can assign requests to a professional; availability depends on registered workshops in your area.",
-    "public.how.3.title": "Review your quote",
-    "public.how.3.text": "View the repair scope, total including tax and validity in your client workspace. Accept or decline before expiry after asking the professional for any necessary clarification.",
-    "public.how.4.title": "Follow the intervention",
-    "public.how.4.text": "The repairer updates the intervention status. Arrange handover, return and data precautions directly with the professional.",
-    "public.pricing.title": "Repair pricing",
-    "public.pricing.intro": "Requesting a quote is free and without obligation.",
-    "public.pricing.1.title": "Free quote request",
-    "public.pricing.1.text": "Describe your fault without quote-request fees. The professional, not RepairNow, sets the repair price.",
-    "public.pricing.2.title": "A price for your device",
-    "public.pricing.2.text": "The fault, model, parts and labour affect the proposal. An inspection may be needed to confirm the repair.",
-    "public.pricing.3.title": "A quote to review",
-    "public.pricing.3.text": "Check the tax-inclusive total, scope and validity. Ask about parts, diagnostic fees and warranty conditions.",
-    "public.pricing.4.title": "Payment with the professional",
-    "public.pricing.4.text": "Online payments are not enabled on RepairNow yet. Arrange payment directly with your repairer; accepting a quote triggers no website payment.",
-    "public.about.title": "About RepairNow",
-    "public.about.intro": "Your repair, our priority.",
-    "public.about.1.title": "Repair rather than replace",
-    "public.about.1.text": "RepairNow connects individuals and professionals to explore repair options for their devices.",
-    "public.about.2.title": "Verified professionals",
-    "public.about.2.text": "Administrators must approve a professional profile before it appears in the public directory. Results depend on genuinely registered professionals.",
-    "public.about.3.title": "Your decision, your quote",
-    "public.about.3.text": "The repairer describes the work and sets the price. Review the proposal, then accept or decline in your client workspace.",
-    "public.about.4.title": "Diagnosis remains professional",
-    "public.about.4.text": "AI tools assist repairers with hypotheses and editable messages. They do not replace device inspection, safety checks or a confirmed quote.",
-    "faq.intro": "Essential answers before handing over your device.",
-    "faq.1.q": "Is requesting a quote free?",
-    "faq.1.a": "Yes, quote requests are free and without obligation. Repairs are charged according to the professional’s quote.",
-    "faq.2.q": "How does a repairer appear in the directory?",
-    "faq.2.a": "They create a professional profile and await administrator approval. Only verified profiles appear publicly.",
-    "faq.3.q": "Where can I find and accept my quote?",
-    "faq.3.a": "Sign in, open the client workspace and view My quotes. A valid proposal can be accepted or declined by its client.",
-    "faq.4.q": "Do AI tools confirm the fault?",
-    "faq.4.a": "No. They suggest a preliminary diagnosis for a repairer to verify through checks and inspection. Suggested amounts are indicative, not sent quotes.",
-    "faq.5.q": "Can I pay online?",
-    "faq.5.a": "Online payments are not enabled yet. Arrange payment directly with the professional; accepting a quote does not trigger a transaction.",
-    "faq.6.q": "What should I do before handing over my device?",
-    "faq.6.a": "When safe, back up data and remove removable media. Do not include passwords in descriptions or photos. Ask the professional for instructions for damaged batteries or hazardous electrical devices.",
-    "error.title": "This page is unavailable",
-    "error.text": "Try again or return home. Administration pages require authorised access.",
-    "error.retry": "Try again",
-    "error.home": "Return home",
-    "error.notFound": "Page not found",
-    "error.notFoundText": "This address does not exist or the page has moved.",
-    'login.intro': 'Choose your RepairNow workspace.',
-    'login.client': 'Client workspace', 'login.clientText': 'View your quotes and repair proposals.',
-    'login.proText': 'View your interventions, quotes and professional profile.',
-    'login.clientEnter': 'Open my quotes', 'login.proEnter': 'Open professional workspace',
-    'req.device': 'Device', 'req.reference': 'Reference',
     "ai.verifyTitle": "Diagnostic verification",
     "ai.verifyHelp": "Perform each proposed check and record its result before using the analysis.",
     "ai.v.confirmed": "Confirmed", "ai.v.ruled_out": "Ruled out", "ai.v.not_done": "Not done",
@@ -297,6 +194,13 @@ const dict = {
     "work.save": "Submit for verification",
     "work.pending": "Verification pending",
     "work.verified": "Verified professional",
+    "work.performance": "Business activity",
+    "work.metricTotal": "Total",
+    "work.metricActive": "Active",
+    "work.metricCompleted": "Completed",
+    "work.metricDeclined": "Declined",
+    "work.metricMonth": "This month",
+    "work.completionRate": "Completion rate",
     "work.interventions": "Interventions",
     "work.empty": "No assigned interventions.",
     "work.error": "Action unavailable. Check the details and retry.",
@@ -367,12 +271,12 @@ const dict = {
     "work.profileNotice": "Editing the profile requires verification again.",
 
     'security.role':'Role','security.action':'Action','security.result':'Result','security.from':'From','security.to':'To','security.search':'Search','security.settings':'Alert settings','security.denied':'Denials before alert','security.minutes':'Window (minutes)','security.hours':'Reminder after (hours)','security.save':'Save','security.reason':'Required resolution comment','security.verified':'Incident verified and closed','security.false_positive':'Confirmed false positive','security.mitigated':'Protective measures applied','security.assign':'Assign to me','security.unassign':'Remove assignee','security.triggers':'Triggering events','security.overdue':'Processing deadline exceeded','security.batchExport':'Export batch report','security.deliveries':'Notification delivery','security.pending':'Pending','security.sent':'Sent','security.failed_delivery':'Failed','security.attempts':'Attempts','security.resend':'Resend','security.backup':'I am the backup administrator','security.escalated':'Escalation: unhandled alert','security.timeline':'Timeline','security.comment':'Comment','security.assignment':'Assignee','security.by':'by','esc.title':'Escalation history','esc.date':'Date','esc.reason':'Reason','esc.owner':'Owner','esc.resolution':'Resolution','esc.reasonText':'Level {l}: unhandled after {h} h','esc.pending':'Unhandled','esc.investigating':'Investigating','esc.resolved':'Resolved','esc.empty':'No escalation in the last 90 days.','req.title':'Received requests','req.status':'Status','req.from':'From','req.to':'To','req.all':'All','req.count':'request(s)','req.empty':'No request matches the filters.','req.nouvelle':'New','req.assigned':'Assigned','req.accepted':'Accepted','req.declined':'Declined','req.in_progress':'In progress','req.completed':'Completed','prefs.title':'Notification preferences','prefs.new_intervention':'New assigned intervention','prefs.quote_response':'Client reply to a quote','prefs.intervention_reminder':'Pending intervention reminder','prefs.saved':'Preferences saved.',
-    'notice.title':'Notification centre','notice.all':'All','notice.unread':'Unread','notice.empty':'No notifications to display.','notice.markRead':'Mark as read','notice.read':'Read','notice.open':'View intervention','notice.new_intervention':'New intervention assigned','notice.quote_accepted':'A client accepted your quote','notice.quote_declined':'A client declined your quote','notice.intervention_reminder':'Intervention pending for over 24 hours',
+    'notice.title':'Notification centre','notice.all':'All','notice.unread':'Unread','notice.empty':'No notifications to display.','notice.markRead':'Mark as read','notice.markAllRead':'Mark all as read','notice.markAllError':'Could not mark all notifications as read. Please try again.','notice.read':'Read','notice.open':'View intervention','notice.new_intervention':'New intervention assigned','notice.quote_accepted':'A client accepted your quote','notice.quote_declined':'A client declined your quote','notice.intervention_reminder':'Intervention pending for over 24 hours',
     'req.summaryPeriod':'Requests by period','req.summaryStatus':'Requests by status','req.total':'Total recorded','req.last24':'Last 24 hours','req.last7':'Last 7 days','req.last30':'Last 30 days',
     'security.title':'Security journal','security.refresh':'Refresh','security.alerts':'Alerts','security.audit':'Audit','security.events':'Events','security.export':'Prepare masked export','security.download':'Download CSV','security.retention':'Retention: 90 days. Exports expire with their source events.','security.error':'Operation unavailable. Please retry.','security.severity':'Severity','security.status':'Status','security.all':'All','security.minimum':'Minimum occurrences','security.critical':'Critical','security.high':'High','security.medium':'Medium','security.open':'Open','security.investigating':'Investigating','security.resolved':'Resolved','security.applyStatus':'Target status','security.process':'Process selection','security.confirm':'Confirm','security.cancel':'Cancel','security.success':'Succeeded','security.conflict':'Recently updated: refresh','security.remaining':'Remaining','security.failed':'Failed','security.retry':'Retry failures only','security.date':'Date','security.event':'Event','security.count':'Occurrences','security.details':'Details','security.select':'Select','security.empty':'No matching events.','security.similar':'Similar alerts','security.history':'Individual history','security.before':'Delete events before','security.delete':'Delete','security.deleteConfirm':'Delete these events and revoke existing exports?','security.login':'Continue with Google','security.logout':'Sign out','security.admin':'Security administration','security.revoke':'Revoke link','security.revoked':'Link revoked',
     "nav.home": "Home", "nav.repairs": "Repairs", "nav.how": "How it works",
     "nav.find": "Find a repairer", "nav.pricing": "Pricing", "nav.about": "About",
-    "nav.contact": "Contact", "nav.login": "Sign in", "nav.quote": "Get a quote",
+    "nav.contact": "Contact", "nav.training": "Training", "nav.login": "Sign in", "nav.quote": "Get a quote",
     "slogan": "Your repair, our priority.",
   },
 } satisfies Record<Locale, Record<string, string>>;
@@ -383,10 +287,25 @@ const Ctx = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({ 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("fr");
   useEffect(() => {
-    const saved = localStorage.getItem("rn-locale");
-    if (saved === "en" || saved === "fr") setLocaleState(saved);
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem("rn-locale");
+    } catch {
+      // Storage can be disabled by privacy settings; the default locale remains usable.
+    }
+    const nextLocale: Locale = saved === "en" ? "en" : "fr";
+    setLocaleState(nextLocale);
+    document.documentElement.lang = nextLocale;
   }, []);
-  const setLocale = (l: Locale) => { setLocaleState(l); localStorage.setItem("rn-locale", l); document.documentElement.lang = l; };
+  const setLocale = (l: Locale) => {
+    setLocaleState(l);
+    document.documentElement.lang = l;
+    try {
+      window.localStorage.setItem("rn-locale", l);
+    } catch {
+      // Language switching still works for the current page when storage is unavailable.
+    }
+  };
   return <Ctx.Provider value={{ locale, setLocale }}>{children}</Ctx.Provider>;
 }
 

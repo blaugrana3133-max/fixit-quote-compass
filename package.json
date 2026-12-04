@@ -11,7 +11,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "preflight": "node scripts/preflight.mjs",
+    "test:preflight": "node --test scripts/preflight.test.mjs",
+    "verify:preflight": "npm run test:preflight && npm run preflight",
+    "test:v84": "node --test scripts/v84.test.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

@@ -538,6 +538,81 @@ export type Database = {
           },
         ]
       }
+      repair_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          intervention_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          intervention_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          intervention_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_messages_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_payments: {
+        Row: {
+          amount_cents: number
+          client_id: string
+          created_at: string
+          id: string
+          paid_at: string | null
+          quote_id: string
+          status: string
+          stripe_session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          client_id: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          quote_id: string
+          status?: string
+          stripe_session_id: string
+        }
+        Update: {
+          amount_cents?: number
+          client_id?: string
+          created_at?: string
+          id?: string
+          paid_at?: string | null
+          quote_id?: string
+          status?: string
+          stripe_session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_payments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: true
+            referencedRelation: "repair_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_quotes: {
         Row: {
           amount_cents: number
@@ -634,6 +709,42 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      repair_video_rooms: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          intervention_id: string
+          room_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          intervention_id: string
+          room_key?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          intervention_id?: string
+          room_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_video_rooms_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: true
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       repairer_notification_preferences: {
         Row: {
@@ -890,6 +1001,40 @@ export type Database = {
       quote_security_reminders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      repairnow_client_payment_status: {
+        Args: { p_user: string }
+        Returns: Json
+      }
+      repairnow_link_own_requests: { Args: { p_user: string }; Returns: number }
+      repairnow_list_messages: {
+        Args: { p_intervention: string; p_user: string }
+        Returns: Json
+      }
+      repairnow_mark_checkout_paid: {
+        Args: { p_quote: string; p_session: string; p_user: string }
+        Returns: boolean
+      }
+      repairnow_pending_checkout_sessions: {
+        Args: { p_user: string }
+        Returns: Json
+      }
+      repairnow_record_checkout: {
+        Args: {
+          p_amount: number
+          p_quote: string
+          p_session: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      repairnow_send_message: {
+        Args: { p_body: string; p_intervention: string; p_user: string }
+        Returns: Json
+      }
+      repairnow_video_room: {
+        Args: { p_intervention: string; p_user: string }
+        Returns: string
       }
       respond_repair_quote: {
         Args: {

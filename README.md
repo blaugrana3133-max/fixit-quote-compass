@@ -744,3 +744,22 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+
+## RepairNow remote service add-ons
+
+The remote customer portal adds an authenticated intervention conversation, Jitsi meeting links, a guided symptom summary in the repair request form, and Stripe Checkout for accepted quotes.
+
+Before deploying:
+- Apply all SQL migrations, including `drizzle/migrations/0018_remote_repair_portal.sql`, to the connected Supabase project.
+- Configure `APP_URL` as the exact HTTPS origin of the production site.
+- Configure `STRIPE_SECRET_KEY` as a server-only secret. Never expose it through a `VITE_` variable.
+- Ensure Google/Supabase sign-in and email confirmation are enabled. Existing guest requests are associated with a customer account only when the verified account email exactly matches the request email.
+- Review and complete the privacy/legal placeholders before enabling real customer conversations, external video calls, or online payments.
+
+Video meetings use Jitsi Meet as an external service. The generated room link is not a strong access-control mechanism; anyone holding it may join. Stripe Checkout hosts the card-entry flow; RepairNow does not store full card details.
+
+
+## Évolution V80
+
+Consulter `REPAIRNOW-V80-NOTES.md` pour le périmètre de la version 80, les outils réutilisés et les configurations restantes avant production. Nouvelle page : `/formation`.

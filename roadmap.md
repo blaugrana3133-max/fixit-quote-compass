@@ -1,5 +1,4 @@
 # RepairNow — roadmap
-- [ ] Finalisation autonome : choix client/réparateur à la connexion, historique et vérification IA, export CSV, pages publiques et contrôles navigateur
 - [x] Socle technique + design system (logo, couleurs, typo, navigation, pied de page)
 - [x] Accueil
 - [x] Demande de devis en 7 étapes, enregistrée en base avec photos + confirmation client

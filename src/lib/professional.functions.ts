@@ -11,6 +11,11 @@ export const directory = createServerFn({method:'GET'}).handler(async()=>{
   const r=await client.from('repairer_profiles').select('id,company,city,postal_code,phone,email,specialties,description').eq('verified',true).order('company');if(r.error)throw new Error('Annuaire indisponible.');return r.data as {id:string;company:string;city:string;postal_code:string;phone:string;email:string;specialties:string[];description:string}[];
 });
 export const professionalWorkspace=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const rpcDb=supabaseAdmin as unknown as {rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown,error:{message:string}|null}>};
+  // Link guest repair requests only when the signed-in account has a verified matching email.
+  const linked=await rpcDb.rpc('repairnow_link_own_requests',{p_user:context.userId});
+  if(linked.error) console.error('customer request linking unavailable');
   const p=await context.supabase.from('repairer_profiles').select('*').eq('user_id',context.userId).maybeSingle();if(p.error)throw new Error('Espace indisponible.');
   const interventions=await context.supabase.from('repair_interventions').select('*').order('created_at',{ascending:false});if(interventions.error)throw new Error('Interventions indisponibles.');
   const quotes=await context.supabase.from('repair_quotes').select('*').order('created_at',{ascending:false});if(quotes.error)throw new Error('Devis indisponibles.');
@@ -18,9 +23,28 @@ export const professionalWorkspace=createServerFn({method:'GET'}).middleware([re
   const notifications=p.data?await context.supabase.from('repairer_notifications').select('id,intervention_id,quote_id,type,created_at,read_at').order('created_at',{ascending:false}).limit(100):{data:[],error:null};
   if(notifications.error)throw new Error('Notifications indisponibles.');
   const own=(interventions.data??[]).filter(i=>i.repairer_id===p.data?.id);
-  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const clientInterventions=(interventions.data??[]).filter(i=>i.client_id===context.userId);
   const requests=p.data?.verified&&own.length?await supabaseAdmin.from('repair_requests').select('id,category,brand,model,issue,description,city,full_name,email,phone').in('id',own.map(i=>i.request_id)):{data:[]};
-  return {profile:p.data,interventions:own,quotes:quotes.data??[],history:history.data??[],requests:requests.data??[],notifications:z.array(repairerNotificationSchema).parse(notifications.data??[]),clientQuotes:(quotes.data??[]).filter(q=>(interventions.data??[]).some(i=>i.id===q.intervention_id&&i.client_id===context.userId))};
+  const clientRequests=await context.supabase.from('repair_requests').select('id,created_at,status,category,brand,model,issue,description,city').eq('user_id',context.userId).order('created_at',{ascending:false});
+  if(clientRequests.error)throw new Error('Demandes client indisponibles.');
+  const pendingResult=await rpcDb.rpc('repairnow_pending_checkout_sessions',{p_user:context.userId});
+  const pending=z.array(z.object({quote_id:z.string().uuid(),session_id:z.string()})).parse(pendingResult.data??[]);
+  const stripeSecret=process.env['STRIPE_SECRET_KEY'];
+  if(stripeSecret&&pending.length){
+    await Promise.all(pending.map(async payment=>{
+      try{
+        const response=await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(payment.session_id)}`,{headers:{Authorization:`Bearer ${stripeSecret}`}});
+        if(!response.ok)return;
+        const session=await response.json() as {payment_status?:string;metadata?:{user_id?:string;quote_id?:string}};
+        if(session.payment_status==='paid'&&session.metadata?.user_id===context.userId&&session.metadata?.quote_id===payment.quote_id){
+          await rpcDb.rpc('repairnow_mark_checkout_paid',{p_user:context.userId,p_quote:payment.quote_id,p_session:payment.session_id});
+        }
+      }catch{ /* A temporary Stripe outage must not block access to the customer portal. */ }
+    }));
+  }
+  const paymentResult=await rpcDb.rpc('repairnow_client_payment_status',{p_user:context.userId});
+  const payments=z.array(z.object({quote_id:z.string().uuid(),status:z.enum(['pending','paid','expired']),paid_at:z.string().nullable()})).parse(paymentResult.data??[]);
+  return {profile:p.data,interventions:own,clientInterventions,clientRequests:clientRequests.data??[],payments,quotes:quotes.data??[],history:history.data??[],requests:requests.data??[],notifications:z.array(repairerNotificationSchema).parse(notifications.data??[]),clientQuotes:(quotes.data??[]).filter(q=>(interventions.data??[]).some(i=>i.id===q.intervention_id&&i.client_id===context.userId))};
 });
 export const saveProfessionalProfile=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown)=>profileSchema.parse(d)).handler(async({data,context})=>{
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const r=await supabaseAdmin.from('repairer_profiles').upsert({...data,user_id:context.userId,verified:false},{onConflict:'user_id'});if(r.error)throw new Error('Enregistrement indisponible.');return true;
@@ -48,7 +72,15 @@ export const professionalAdministration=createServerFn({method:'GET'}).handler(a
   if(profiles.error||requests.error)throw new Error('Administration indisponible.');return {profiles:profiles.data??[],requests:requests.data??[]};
 });
 export const manageProfessional=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),verified:z.boolean()}).parse(d)).handler(async({data})=>{
-  const {authorize}=await import('./security.server');const {db,actor,role}=await authorize('remove');const r=await db.from('repairer_profiles').update({verified:data.verified}).eq('id',data.id);if(r.error)throw new Error('Vérification indisponible.');await db.from('quote_audit').insert({action:'alert_update',actor_hash:actor,role,result:'success'});return true;
+  const {authorize}=await import('./security.server');const {db,actor,role}=await authorize('remove');
+  const r=await db.from('repairer_profiles').update({verified:data.verified}).eq('id',data.id).select('id').maybeSingle();
+  if(r.error||!r.data)throw new Error('Vérification indisponible ou professionnel introuvable.');
+  const audit=await db.from('quote_audit').insert({action:'alert_update',actor_hash:actor,role,result:'success',row_count:1});
+  if(audit.error){
+    console.error('professional verification audit failed',audit.error.message);
+    throw new Error('Modification enregistrée, mais journalisation indisponible. Actualisez avant toute nouvelle action.');
+  }
+  return true;
 });
 export const assignIntervention=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({requestId:z.string().uuid(),repairerId:z.string().uuid()}).parse(d)).handler(async({data})=>{
   const {authorize}=await import('./security.server');const {db}=await authorize('remove');const p=await db.from('repairer_profiles').select('id').eq('id',data.repairerId).eq('verified',true).maybeSingle();const r=await db.from('repair_requests').select('id,user_id').eq('id',data.requestId).maybeSingle();if(!p.data||!r.data)throw new Error('Affectation non autorisée.');const saved=await db.from('repair_interventions').insert({request_id:r.data.id,repairer_id:p.data.id,client_id:r.data.user_id});if(saved.error)throw new Error('Intervention déjà affectée ou indisponible.');return true;

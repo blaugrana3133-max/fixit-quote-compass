@@ -28,9 +28,17 @@ export function filterAlerts(rows: MaskedRow[], severity: string, status: string
     .sort((a,b) => severities.indexOf(a.severity ?? 'medium')-severities.indexOf(b.severity ?? 'medium'));
 }
 export function retryFailures(results: BatchResult[]) { return results.filter(r => r.result === 'error'); }
+function csvCell(value: string | number) {
+  const text = String(value);
+  // Spreadsheet applications may execute cells beginning with formula markers.
+  // Prefix an apostrophe even when whitespace/control characters precede the marker.
+  const safe = /^[\s\u0000-\u001f\uFEFF]*[=+@-]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
 export function maskedCsv(rows: MaskedRow[]) {
   const safe = rows.map(r => maskedRowSchema.parse(r));
-  return 'date,event,count,status,severity,actor,role,result,alert\n' + safe.map(r => [r.at,r.event,r.count ?? '',r.status ?? '',r.severity ?? '',r.actor ?? '',r.role ?? '',r.result ?? '',r.id ?? ''].map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+  return 'date,event,count,status,severity,actor,role,result,alert\n' + safe.map(r => [r.at,r.event,r.count ?? '',r.status ?? '',r.severity ?? '',r.actor ?? '',r.role ?? '',r.result ?? '',r.id ?? ''].map(csvCell).join(',')).join('\n');
 }
 export const auditFilterSchema=z.object({role:z.enum(['','admin','security_reviewer','security_operator','system','none']).default(''),action:z.enum(['','view','export','download','delete','retention_delete','denied','alert_update','role_grant','role_revoke']).default(''),result:z.enum(['','success','conflict','error','denied']).default(''),from:z.string().default(''),to:z.string().default(''),search:z.string().max(80).default('')});
 export type AuditFilters=z.infer<typeof auditFilterSchema>;

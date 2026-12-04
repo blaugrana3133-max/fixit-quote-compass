@@ -1,7 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { useQueryClient } from '@tanstack/react-query';
-import { diagnosticHistoryKey } from './DiagnosticHistory';
 import { Camera, CheckCircle2, LoaderCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,25 +9,64 @@ import { DIAGNOSTIC_PHOTO_BYTES, DIAGNOSTIC_PHOTO_LIMIT, type Diagnostic } from 
 
 type Photo = { url: string; name: string };
 
-function readPhoto(file: File): Promise<Photo> {
+function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve({ url: String(reader.result), name: file.name });
-    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Lecture de la photo impossible.'));
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Downscale large diagnostic photos before sending them to the AI service.
+ * The original is retained whenever the browser cannot decode/encode it or
+ * when conversion would make the payload larger.
+ */
+async function readPhoto(file: File): Promise<Photo> {
+  if (typeof createImageBitmap !== 'function' || (file.size <= 900_000)) {
+    return { url: await readAsDataUrl(file), name: file.name };
+  }
+
+  let bitmap: ImageBitmap | undefined;
+  try {
+    bitmap = await createImageBitmap(file);
+    const maxDimension = 1600;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return { url: await readAsDataUrl(file), name: file.name };
+    context.drawImage(bitmap, 0, 0, width, height);
+
+    const optimized = await new Promise<Blob | null>(resolve =>
+      canvas.toBlob(resolve, 'image/webp', 0.82),
+    );
+    if (!optimized || optimized.type !== 'image/webp' || optimized.size >= file.size) {
+      return { url: await readAsDataUrl(file), name: file.name };
+    }
+    return { url: await readAsDataUrl(optimized), name: file.name };
+  } catch {
+    // Keep the existing supported-image path available on older browsers.
+    return { url: await readAsDataUrl(file), name: file.name };
+  } finally {
+    bitmap?.close();
+  }
 }
 
 export function DiagnosticAssistant({ interventionId }: { interventionId: string }) {
   const { t, locale } = useI18n();
   const analyse = useServerFn(generateDiagnostic);
-  const cache = useQueryClient();
   const [description, setDescription] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState<Diagnostic | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
 
   async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -47,11 +84,15 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
       setError(t('ai.invalid'));
       return;
     }
+    if (accepted.length === 0) return;
+    setProcessingPhotos(true);
     try {
       const added = await Promise.all(accepted.map(readPhoto));
       setPhotos(current => [...current, ...added].slice(0, DIAGNOSTIC_PHOTO_LIMIT));
     } catch {
       setError(t('ai.invalid'));
+    } finally {
+      setProcessingPhotos(false);
     }
   }
 
@@ -71,10 +112,7 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
           consent: true,
         },
       });
-      if (response.ok) {
-        setResult(response.diagnostic);
-        await cache.invalidateQueries({ queryKey: diagnosticHistoryKey(interventionId) });
-      }
+      if (response.ok) setResult(response.diagnostic);
       else setError(t(`ai.${response.reason}`));
     } catch {
       setError(t('ai.unavailable'));
@@ -114,7 +152,8 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
-                disabled={busy || photos.length >= DIAGNOSTIC_PHOTO_LIMIT}
+                disabled={busy || processingPhotos || photos.length >= DIAGNOSTIC_PHOTO_LIMIT}
+                aria-busy={processingPhotos}
                 onChange={addPhotos}
                 aria-describedby={`photo-limit-${interventionId}`}
               />
@@ -124,7 +163,7 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {photos.map((photo, index) => (
                   <li key={`${photo.name}-${index}`} className="relative overflow-hidden rounded-lg border">
-                    <img src={photo.url} alt={photo.name} className="aspect-square size-full object-cover" />
+                    <img src={photo.url} alt={photo.name} loading="lazy" decoding="async" width={160} height={160} className="aspect-square size-full object-cover" />
                     <Button
                       type="button"
                       variant="secondary"

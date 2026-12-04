@@ -9,7 +9,7 @@ import { redeemResumeLink, renewResumeLink } from "@/lib/quote-resume.functions"
 import { DRAFT_KEY } from "@/lib/quote-draft";
 
 export const Route = createFileRoute("/reprendre-devis/$token")({
-  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },{ title: "Reprendre ma demande de devis — RepairNow" }, { name: "robots", content: "noindex" }, { name: "description", content: "Reprise sécurisée d'une demande de devis." }, { property: "og:title", content: "Reprendre ma demande — RepairNow" }, { property: "og:description", content: "Reprise sécurisée d'une demande de devis." }] }),
+  head: () => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },{ title: "Reprendre ma demande de devis — RepairNow" }, { name: "robots", content: "noindex, nofollow" }, { name: "description", content: "Reprise sécurisée d'une demande de devis." }, { property: "og:title", content: "Reprendre ma demande — RepairNow" }, { property: "og:description", content: "Reprise sécurisée d'une demande de devis." }] }),
   ssr: false,
   component: Resume,
 });
@@ -20,6 +20,7 @@ const MESSAGES = {
   used: "Ce lien a déjà été utilisé. Chaque lien ne fonctionne qu'une seule fois.",
   locked: "Trop de tentatives incorrectes : ce lien est bloqué pour protéger votre demande.",
   invalid: "Ce lien n'est pas valide.",
+  storage: "Votre navigateur a bloqué l’enregistrement du brouillon. Le lien a été utilisé, mais vous pouvez demander un nouveau lien sécurisé avec l’adresse e-mail de votre demande.",
 } as const;
 
 function Resume() {
@@ -37,8 +38,14 @@ function Resume() {
     redeemResumeLink({ data: { token } })
       .then((r) => {
         if (!r.ok) { setReason(r.reason); return; }
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(r.draft));
-        navigate({ to: "/devis", replace: true });
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(r.draft));
+          navigate({ to: "/devis", replace: true });
+        } catch {
+          // The token is already consumed server-side. Offer the normal verified renewal flow
+          // rather than leaving the visitor on an endless spinner or losing the explanation.
+          setReason("storage");
+        }
       })
       .catch(() => setReason("invalid"));
   }, [token, navigate]);
@@ -60,7 +67,7 @@ function Resume() {
 
   if (!reason) return <div className="mx-auto max-w-md px-4 py-24 text-center"><Loader2 className="mx-auto animate-spin text-primary" /><p className="mt-3">Récupération de votre demande…</p></div>;
 
-  const canRenew = reason === "expired" || reason === "used";
+  const canRenew = reason === "expired" || reason === "used" || reason === "storage";
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
@@ -73,7 +80,7 @@ function Resume() {
             <p className="font-semibold text-foreground">Votre nouveau lien (valable 72 h, usage unique) :</p>
             <div className="flex gap-2">
               <Input readOnly value={newLink} aria-label="Nouveau lien de reprise" onFocus={(e) => e.target.select()} />
-              <Button type="button" variant="outline" size="icon" aria-label="Copier le lien" onClick={() => navigator.clipboard.writeText(newLink).then(() => toast.success("Lien copié"))}><Copy /></Button>
+              <Button type="button" variant="outline" size="icon" aria-label="Copier le lien" onClick={async () => { try { if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable"); await navigator.clipboard.writeText(newLink); toast.success("Lien copié"); } catch { toast.error("Copie indisponible. Sélectionnez le lien pour le copier manuellement."); } }}><Copy /></Button>
             </div>
             <Button asChild className="w-full bg-gradient-primary"><a href={newLink}>Reprendre maintenant</a></Button>
           </div>

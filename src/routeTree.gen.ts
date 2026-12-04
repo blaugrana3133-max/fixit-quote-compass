@@ -19,8 +19,9 @@ import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DevisRouteImport } from './routes/devis'
-import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FormationRouteImport } from './routes/formation'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as PaiementConfirmeRouteImport } from './routes/paiement-confirme'
 import { Route as ReparationsRouteImport } from './routes/reparations'
 import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as TrouverUnReparateurRouteImport } from './routes/trouver-un-reparateur'
@@ -81,14 +82,19 @@ const DevisRoute = DevisRouteImport.update({
   path: '/devis',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FaqRoute = FaqRouteImport.update({
-  id: '/faq',
-  path: '/faq',
+const FormationRoute = FormationRouteImport.update({
+  id: '/formation',
+  path: '/formation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaiementConfirmeRoute = PaiementConfirmeRouteImport.update({
+  id: '/paiement-confirme',
+  path: '/paiement-confirme',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReparationsRoute = ReparationsRouteImport.update({
@@ -157,8 +163,9 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
-  '/faq': typeof FaqRoute
+  '/formation': typeof FormationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/paiement-confirme': typeof PaiementConfirmeRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
@@ -180,8 +187,9 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
-  '/faq': typeof FaqRoute
+  '/formation': typeof FormationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/paiement-confirme': typeof PaiementConfirmeRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
@@ -205,8 +213,9 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/devis': typeof DevisRoute
-  '/faq': typeof FaqRoute
+  '/formation': typeof FormationRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/paiement-confirme': typeof PaiementConfirmeRoute
   '/reparations': typeof ReparationsRoute
   '/tarifs': typeof TarifsRoute
   '/trouver-un-reparateur': typeof TrouverUnReparateurRoute
@@ -230,8 +239,9 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
-    | '/faq'
+    | '/formation'
     | '/mentions-legales'
+    | '/paiement-confirme'
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
@@ -253,8 +263,9 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
-    | '/faq'
+    | '/formation'
     | '/mentions-legales'
+    | '/paiement-confirme'
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
@@ -277,8 +288,9 @@ export interface FileRouteTypes {
     | '/contact'
     | '/cookies'
     | '/devis'
-    | '/faq'
+    | '/formation'
     | '/mentions-legales'
+    | '/paiement-confirme'
     | '/reparations'
     | '/tarifs'
     | '/trouver-un-reparateur'
@@ -302,8 +314,9 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
   DevisRoute: typeof DevisRoute
-  FaqRoute: typeof FaqRoute
+  FormationRoute: typeof FormationRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  PaiementConfirmeRoute: typeof PaiementConfirmeRoute
   ReparationsRoute: typeof ReparationsRoute
   TarifsRoute: typeof TarifsRoute
   TrouverUnReparateurRoute: typeof TrouverUnReparateurRoute
@@ -382,11 +395,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevisRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/faq': {
-      id: '/faq'
-      path: '/faq'
-      fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
+    '/formation': {
+      id: '/formation'
+      path: '/formation'
+      fullPath: '/formation'
+      preLoaderRoute: typeof FormationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mentions-legales': {
@@ -394,6 +407,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paiement-confirme': {
+      id: '/paiement-confirme'
+      path: '/paiement-confirme'
+      fullPath: '/paiement-confirme'
+      preLoaderRoute: typeof PaiementConfirmeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reparations': {
@@ -502,8 +522,9 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
   DevisRoute: DevisRoute,
-  FaqRoute: FaqRoute,
+  FormationRoute: FormationRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  PaiementConfirmeRoute: PaiementConfirmeRoute,
   ReparationsRoute: ReparationsRoute,
   TarifsRoute: TarifsRoute,
   TrouverUnReparateurRoute: TrouverUnReparateurRoute,

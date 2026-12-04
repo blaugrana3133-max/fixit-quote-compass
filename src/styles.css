@@ -81,44 +81,44 @@
 :root {
   --radius: 0.875rem;
   --background: oklch(0.985 0.004 250);
-  --foreground: oklch(0.2 0.06 262);
+  --foreground: oklch(0.17 0.012 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.06 262);
+  --card-foreground: oklch(0.19 0.012 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.06 262);
-  --primary: oklch(0.56 0.22 262);
+  --popover-foreground: oklch(0.19 0.012 255);
+  --primary: oklch(0.68 0.22 48);
   --primary-foreground: oklch(0.99 0 0);
-  --primary-glow: oklch(0.68 0.19 248);
-  --secondary: oklch(0.22 0.07 264);
-  --secondary-foreground: oklch(0.98 0.005 250);
+  --primary-glow: oklch(0.76 0.19 55);
+  --secondary: oklch(0.27 0.012 255);
+  --secondary-foreground: oklch(0.98 0.003 250);
   --muted: oklch(0.955 0.01 255);
-  --muted-foreground: oklch(0.48 0.04 260);
-  --accent: oklch(0.72 0.17 155);
-  --accent-foreground: oklch(0.2 0.06 262);
-  --success: oklch(0.72 0.17 155);
+  --muted-foreground: oklch(0.49 0.012 255);
+  --accent: oklch(0.68 0.22 48);
+  --accent-foreground: oklch(0.16 0.012 255);
+  --success: oklch(0.68 0.16 150);
   --destructive: oklch(0.6 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.91 0.015 255);
-  --input: oklch(0.91 0.015 255);
-  --ring: oklch(0.56 0.22 262);
-  --night: oklch(0.17 0.05 265);
-  --night-foreground: oklch(0.96 0.01 250);
-  --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-glow));
-  --gradient-night: radial-gradient(ellipse at 70% 20%, oklch(0.32 0.14 262) 0%, var(--night) 60%);
-  --shadow-elegant: 0 18px 40px -16px color-mix(in oklab, var(--primary) 45%, transparent);
-  --chart-1: oklch(0.56 0.22 262);
-  --chart-2: oklch(0.72 0.17 155);
-  --chart-3: oklch(0.4 0.1 262);
-  --chart-4: oklch(0.8 0.12 220);
-  --chart-5: oklch(0.65 0.15 200);
+  --border: oklch(0.91 0.008 255);
+  --input: oklch(0.91 0.008 255);
+  --ring: oklch(0.68 0.22 48);
+  --night: oklch(0.13 0.009 255);
+  --night-foreground: oklch(0.97 0.003 250);
+  --gradient-primary: linear-gradient(135deg, oklch(0.70 0.22 48), oklch(0.62 0.22 42));
+  --gradient-night: radial-gradient(ellipse at 82% 18%, oklch(0.25 0.055 48) 0%, oklch(0.16 0.012 255) 42%, var(--night) 78%);
+  --shadow-elegant: 0 18px 42px -18px color-mix(in oklab, var(--primary) 42%, transparent);
+  --chart-1: oklch(0.68 0.205 48);
+  --chart-2: oklch(0.68 0.16 150);
+  --chart-3: oklch(0.28 0.012 255);
+  --chart-4: oklch(0.76 0.18 58);
+  --chart-5: oklch(0.58 0.04 250);
   --sidebar: oklch(0.98 0.005 250);
   --sidebar-foreground: oklch(0.2 0.06 262);
-  --sidebar-primary: oklch(0.56 0.22 262);
+  --sidebar-primary: oklch(0.68 0.205 48);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.955 0.01 255);
   --sidebar-accent-foreground: oklch(0.2 0.06 262);
   --sidebar-border: oklch(0.91 0.015 255);
-  --sidebar-ring: oklch(0.56 0.22 262);
+  --sidebar-ring: oklch(0.68 0.205 48);
 }
 
 @layer base {
@@ -142,3 +142,114 @@
 @utility shadow-elegant { box-shadow: var(--shadow-elegant); }
 @utility animate-rise { animation: rise 0.7s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+
+/* RepairNow brand polish: orange, graphite and calm neutral surfaces. */
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { min-width: 320px; -webkit-font-smoothing: antialiased; }
+  ::selection { background: oklch(0.68 0.205 48 / 0.24); color: var(--foreground); }
+  a, button { -webkit-tap-highlight-color: transparent; }
+}
+
+
+/* RepairNow — identité premium noir graphite, blanc et orange panthère. */
+:root {
+  --radius: 1rem;
+  --secondary: oklch(0.22 0.012 255);
+  --secondary-foreground: oklch(0.98 0.003 250);
+  --muted: oklch(0.955 0.006 255);
+  --muted-foreground: oklch(0.47 0.012 255);
+  --border: oklch(0.90 0.008 255);
+  --input: oklch(0.90 0.008 255);
+}
+
+@layer base {
+  body { background: var(--background); }
+  :focus-visible { outline: 3px solid color-mix(in oklab, var(--primary) 70%, white); outline-offset: 3px; }
+}
+
+@layer components {
+  .site-brand-surface { background: linear-gradient(145deg, #17191e, #08090c); }
+  .brand-outline { border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--border)); }
+  .brand-card { border: 1px solid var(--border); background: var(--card); border-radius: 1.25rem; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+  .brand-card:hover { transform: translateY(-4px); border-color: color-mix(in oklab, var(--primary) 48%, var(--border)); box-shadow: 0 18px 38px -24px color-mix(in oklab, var(--night) 35%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Finitions transversales : hiérarchie, lisibilité et interactions tactiles. */
+@layer base {
+  h1 { text-wrap: balance; }
+  h2, h3 { text-wrap: pretty; }
+  p { text-wrap: pretty; }
+  button, [role="button"], a { touch-action: manipulation; }
+  input, textarea, select { font-size: 16px; }
+}
+@layer components {
+  .brand-card { box-shadow: 0 8px 26px -22px color-mix(in oklab, var(--night) 30%, transparent); }
+  .brand-card:focus-within { outline: 2px solid color-mix(in oklab, var(--primary) 55%, transparent); outline-offset: 3px; }
+}
+@media (max-width: 640px) {
+  .site-brand-surface { border-radius: .85rem; }
+  main section { scroll-margin-top: 5rem; }
+}
+
+
+/* Accessible skip link: visible only when keyboard-focused. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-180%);
+  border-radius: 0.75rem;
+  background: #ff7900;
+  color: #111318;
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.skip-link:focus { transform: translateY(0); }
+
+@media (hover: none) {
+  .brand-card:hover {
+    transform: none;
+    border-color: var(--border);
+    box-shadow: 0 10px 35px -28px rgb(12 14 18 / 45%);
+  }
+}
+
+@media print {
+  header, footer, nav, .quote-page > form, .quote-page > .mt-6, button { display: none !important; }
+  .quote-page { max-width: 100% !important; padding: 0 !important; }
+  .quote-page dl > div { break-inside: avoid; border: 1px solid #ddd; }
+  body { background: #fff !important; color: #111 !important; }
+}
+
+/* Direction artistique RepairNow — graphite profond, blanc net et orange signalétique. */
+:root {
+  --primary: oklch(0.69 0.225 48);
+  --primary-glow: oklch(0.77 0.19 55);
+  --ring: oklch(0.69 0.225 48);
+  --gradient-primary: linear-gradient(135deg, #ff941f 0%, #ff7900 58%, #e95d00 100%);
+  --gradient-night: radial-gradient(ellipse at 78% 18%, #302014 0%, #17191e 42%, #090a0d 82%);
+  --shadow-elegant: 0 18px 48px -20px rgb(255 121 0 / 42%);
+}
+
+@layer base {
+  html { scroll-padding-top: 6rem; }
+  body { background-image: linear-gradient(180deg, #fff 0%, #fafafa 48%, #fff 100%); }
+  ::selection { background: rgb(255 121 0 / 25%); color: #17191e; }
+}
+
+@layer components {
+  .brand-card { border-radius: 1.35rem; box-shadow: 0 10px 35px -28px rgb(12 14 18 / 45%); }
+  .brand-card:hover { box-shadow: 0 22px 48px -30px rgb(255 121 0 / 38%); }
+}
+
+@media (max-width: 640px) {
+  main section { scroll-margin-top: 5.5rem; }
+}

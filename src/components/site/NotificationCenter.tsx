@@ -4,18 +4,33 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
-import { markRepairerNotificationRead } from '@/lib/operations.functions';
+import { markAllRepairerNotificationsRead, markRepairerNotificationRead } from '@/lib/operations.functions';
 import type { RepairerNotification } from '@/lib/operations-rules';
 
 export function NotificationCenter({ notifications }: { notifications: RepairerNotification[] }) {
   const { t, locale } = useI18n();
   const markRead = useServerFn(markRepairerNotificationRead);
+  const markAllRead = useServerFn(markAllRepairerNotificationsRead);
   const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const unread = notifications.filter(notification => !notification.read_at).length;
   const rows = unreadOnly ? notifications.filter(notification => !notification.read_at) : notifications;
+
+  async function readAll() {
+    if (!unread || busy) return;
+    setBusy('all');
+    setError('');
+    try {
+      await markAllRead();
+      await queryClient.invalidateQueries({ queryKey: ['professional-workspace'] });
+    } catch {
+      setError(t('notice.markAllError'));
+    } finally {
+      setBusy('');
+    }
+  }
 
   async function read(id: string) {
     setBusy(id);
@@ -43,6 +58,7 @@ export function NotificationCenter({ notifications }: { notifications: RepairerN
           <Button type="button" size="sm" variant={unreadOnly ? 'default' : 'outline'} onClick={() => setUnreadOnly(true)}>{t('notice.unread')}</Button>
         </div>
       </div>
+      {unread > 0 && <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void readAll()}>{t('notice.markAllRead')}</Button>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!rows.length && <p className="text-muted-foreground">{t('notice.empty')}</p>}
       <div>
@@ -59,7 +75,7 @@ export function NotificationCenter({ notifications }: { notifications: RepairerN
               {t('notice.open')}<ChevronRight className="size-4" aria-hidden="true" />
             </a>
             {!notification.read_at && (
-              <Button type="button" size="sm" variant="outline" disabled={busy === notification.id} onClick={() => void read(notification.id)}>
+              <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void read(notification.id)}>
                 <Check aria-hidden="true" />{t('notice.markRead')}
               </Button>
             )}

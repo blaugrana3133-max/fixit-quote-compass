@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, CloudCheck, Copy, ImagePlus, Link2, Loader2, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, CloudCheck, Copy, ImagePlus, Link2, Loader2, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,20 +8,30 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { CATEGORIES, ISSUES, MODEL_SUGGESTIONS } from "@/lib/catalog";
-import { repairRequestSchema, submitRepairRequest } from "@/lib/repair-requests.functions";
+import { CATEGORIES, ISSUES, MODEL_SUGGESTIONS, buildBrandDirectory, getBrandProfile, getPartFamily } from "@/lib/catalog";
+import { repairRequestSchema, repairRequestBaseSchema, submitRepairRequest } from "@/lib/repair-requests.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { DRAFT_KEY, isDraftEmpty, parseDraft, saveDraft, type Draft, type SaveStatus } from "@/lib/quote-draft";
+import { DRAFT_KEY, isDraftEmpty, parseDraft, photoExtensionForMime, getPhotoValidationError, MAX_PHOTO_BYTES, saveDraft, type Draft, type SaveStatus } from "@/lib/quote-draft";
 import { createResumeLink, revokeResumeLink } from "@/lib/quote-resume.functions";
 import { useServerFn } from '@tanstack/react-start';
 import { useI18n } from '@/lib/i18n';
+// Keep the optional guided questionnaire out of the initial quote-form chunk.
+const GuidedDiagnostic = lazy(() =>
+  import('@/components/site/GuidedDiagnostic').then((module) => ({ default: module.GuidedDiagnostic })),
+);
+import { z } from "zod";
 
 export const Route = createFileRoute("/devis")({
+  validateSearch: z.object({ category: z.string().optional() }),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/devis" }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
+      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
       { title: "Demander un devis de réparation gratuit — RepairNow" },
-      { name: "description", content: "Décrivez votre appareil et sa panne en 7 étapes, ajoutez des photos et recevez des devis de réparateurs vérifiés." },
+      { name: "description", content: "Décrivez votre appareil et sa panne en 7 étapes et transmettez une demande de devis gratuite, sans engagement." },
       { property: "og:title", content: "Demande de devis gratuit — RepairNow" },
       { property: "og:description", content: "Formulaire de demande de réparation en 7 étapes." },
     ],
@@ -32,12 +42,32 @@ export const Route = createFileRoute("/devis")({
 const STEPS = ["Catégorie", "Marque", "Modèle", "Panne", "Description", "Coordonnées", "Récapitulatif"];
 type Photo = { path: string; name: string; preview: string };
 const MAX_PHOTOS = 5;
+const BRAND_DIRECTORY = buildBrandDirectory(CATEGORIES);
+
 type Errors = Partial<Record<"category" | "brand" | "model" | "issue" | "description" | "fullName" | "email" | "phone" | "city" | "postalCode", string | undefined>>;
 
+function buildQuoteSummary(data: { category: string; brand: string; model: string; issue: string; description: string; contact: { fullName: string; email: string; phone: string; city: string; postalCode: string }; photoCount: number }) {
+  return [
+    "REPAIRNOW — RÉCAPITULATIF DE DEMANDE",
+    `Appareil : ${data.category}`,
+    `Marque : ${data.brand}`,
+    `Modèle : ${data.model}`,
+    `Panne : ${data.issue}`,
+    `Description : ${data.description}`,
+    `Photos jointes : ${data.photoCount}`,
+    `Nom : ${data.contact.fullName}`,
+    `E-mail : ${data.contact.email}`,
+    `Téléphone : ${data.contact.phone || "Non renseigné"}`,
+    `Ville : ${data.contact.city} (${data.contact.postalCode})`,
+  ].join("\n");
+}
+
 function QuotePage() {
+  const search = Route.useSearch();
+  const requestedCategory = CATEGORIES.find((item) => item.slug === search.category)?.slug ?? "";
   const {t}=useI18n(); const createLink=useServerFn(createResumeLink); const revokeLink=useServerFn(revokeResumeLink);
-  const [step, setStep] = useState(0);
-  const [category, setCategory] = useState("");
+  const [step, setStep] = useState(() => (requestedCategory ? 1 : 0));
+  const [category, setCategory] = useState(requestedCategory);
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [issue, setIssue] = useState("");
@@ -49,18 +79,27 @@ function QuotePage() {
   const [errors, setErrors] = useState<Errors>({});
   const [restored, setRestored] = useState(false);
   const headingRef = useRef<HTMLParagraphElement>(null);
+  const photoUrls = useRef(new Set<string>());
+  useEffect(() => () => { photoUrls.current.forEach((url) => URL.revokeObjectURL(url)); }, []);
   const firstRender = useRef(true);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: "idle" });
   const [resumeLink, setResumeLink] = useState<{ url: string; expiresAt: string } | null>(null);
   const [creatingLink, setCreatingLink] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [doneId, setDoneId] = useState<string | null>(null);
+  const submitLock = useRef(false);
   const [folder, setFolder] = useState<string>(() => crypto.randomUUID());
 
   // Restore a saved draft (photos already uploaded; we keep their paths).
+  // Storage can be blocked by private browsing or strict browser settings.
   useEffect(() => {
-    const d = parseDraft(localStorage.getItem(DRAFT_KEY));
-    if (!d) { localStorage.removeItem(DRAFT_KEY); return; }
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch { /* Continue with an empty form. */ }
+    const d = parseDraft(raw);
+    if (!d) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* Storage may be unavailable. */ }
+      return;
+    }
     setStep(d.step); setCategory(d.category); setBrand(d.brand); setModel(d.model);
     setIssue(d.issue); setDescription(d.description); setContact(d.contact); setFolder(d.folder);
     setPhotos(d.photos.map((x) => ({ ...x, preview: "" })));
@@ -72,8 +111,33 @@ function QuotePage() {
   // Autosave (debounced) with a visible status.
   useEffect(() => {
     if (doneId || isDraftEmpty(draft)) return;
-    const t = setTimeout(() => setSaveStatus(saveDraft(localStorage, draft)), 400);
+    const t = setTimeout(() => {
+      try { setSaveStatus(saveDraft(window.localStorage, draft)); }
+      catch { setSaveStatus({ state: "error" }); }
+    }, 400);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, category, brand, model, issue, description, contact, folder, photos, doneId]);
+
+  // Flush the latest draft when the tab is backgrounded or the page is left.
+  // The debounced save above is better for normal typing; this synchronous
+  // fallback closes the short window in which a quick navigation could lose
+  // the last edits made during the 400 ms debounce.
+  useEffect(() => {
+    if (doneId || isDraftEmpty(draft)) return;
+    const persistLatestDraft = () => {
+      try { saveDraft(window.localStorage, draft); }
+      catch { /* The browser may deny storage during page shutdown. */ }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") persistLatestDraft();
+    };
+    window.addEventListener("pagehide", persistLatestDraft);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", persistLatestDraft);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, category, brand, model, issue, description, contact, folder, photos, doneId]);
 
@@ -89,16 +153,30 @@ function QuotePage() {
   useEffect(() => { if (firstRender.current) { firstRender.current = false; return; } headingRef.current?.focus(); }, [step]);
 
   function resetDraft() {
-    localStorage.removeItem(DRAFT_KEY);
+    try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* The form can still be reset in memory. */ }
+    photoUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    photoUrls.current.clear();
     setStep(0); setCategory(""); setBrand(""); setModel(""); setIssue(""); setDescription("");
     setPhotos([]); setContact({ fullName: "", email: "", phone: "", city: "", postalCode: "" });
-    setConsent(false); setErrors({}); setRestored(false); setFolder(crypto.randomUUID());
+    setConsent(false); setErrors({}); setRestored(false); setResumeLink(null); setSaveStatus({ state: "idle" }); setFolder(crypto.randomUUID());
   }
 
   const cat = CATEGORIES.find((c) => c.slug === category);
   const suggestions = useMemo(() => MODEL_SUGGESTIONS[brand] ?? [], [brand]);
+  const brandProfile = getBrandProfile(brand, BRAND_DIRECTORY);
+  const partFamily = getPartFamily(category);
 
   const payload = { category, brand, model, issue, description, photoPaths: photos.map((p) => p.path), ...contact, consent };
+
+  async function copySummary() {
+    const summary = buildQuoteSummary({ category: cat?.name ?? category, brand, model, issue, description, contact, photoCount: photos.length });
+    try {
+      await navigator.clipboard.writeText(summary);
+      toast.success("Récapitulatif copié");
+    } catch {
+      toast.error("Copie impossible sur cet appareil. Vous pouvez utiliser l'impression.");
+    }
+  }
 
   function validateStep(): boolean {
     const e: Errors = {};
@@ -108,7 +186,7 @@ function QuotePage() {
     if (step === 3 && !issue) e.issue = "Choisissez une panne";
     if (step === 4 && description.trim().length < 10) e.description = "Décrivez le problème (10 caractères min.)";
     if (step === 5) {
-      const r = repairRequestSchema.pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
+      const r = repairRequestBaseSchema.pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
       if (!r.success) r.error.issues.forEach((i) => { const k = i.path[0] as keyof Errors; if (!e[k]) e[k] = i.message; });
     }
     setErrors(e);
@@ -120,31 +198,51 @@ function QuotePage() {
 
   async function onFiles(files: FileList | null) {
     if (!files) return;
-    const list = Array.from(files).slice(0, MAX_PHOTOS - photos.length);
+    const selected = Array.from(files);
+    const remaining = Math.max(0, MAX_PHOTOS - photos.length);
+    if (selected.length > remaining) toast.error(`Vous pouvez ajouter ${remaining} photo(s) supplémentaire(s) maximum.`);
+    const list = selected.slice(0, remaining);
+    if (!list.length) return;
     setUploading(true);
-    for (const file of list) {
-      if (!["image/jpeg", "image/png", "image/webp", "image/heic"].includes(file.type)) { toast.error(`${file.name} : format non accepté`); continue; }
-      if (file.size > 5 * 1024 * 1024) { toast.error(`${file.name} dépasse 5 Mo`); continue; }
-      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `requests/${folder}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from("repair-photos").upload(path, file, { contentType: file.type });
-      if (error) { toast.error("Échec de l'envoi de la photo"); continue; }
-      setPhotos((p) => [...p, { path, name: file.name, preview: URL.createObjectURL(file) }]);
+    let uploaded = 0;
+    try {
+      for (const file of list) {
+        const ext = photoExtensionForMime(file.type);
+        const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        const validationError = getPhotoValidationError(file.type, file.size, signature);
+        if (validationError === "format") { toast.error(`${file.name} : format non accepté. Utilisez JPG, PNG, WebP ou HEIC.`); continue; }
+        if (validationError === "size") { toast.error(`${file.name} : fichier vide ou supérieur à ${MAX_PHOTO_BYTES / (1024 * 1024)} Mo`); continue; }
+        if (validationError === "signature") { toast.error(`${file.name} : le contenu du fichier ne correspond pas à son format annoncé.`); continue; }
+        // ext is non-null after the shared validation above.
+        if (!ext) continue;
+        const path = `requests/${folder}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("repair-photos").upload(path, file, { contentType: file.type });
+        if (error) { toast.error(`Échec de l'envoi de ${file.name}`); continue; }
+        const preview = URL.createObjectURL(file); photoUrls.current.add(preview);
+        setPhotos((p) => [...p, { path, name: file.name, preview }]);
+        uploaded += 1;
+      }
+      if (uploaded > 0) toast.success(`${uploaded} photo(s) ajoutée(s)`);
+    } catch {
+      toast.error("Une erreur inattendue a interrompu l'envoi des photos. Vous pouvez réessayer.");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   }
 
   async function submit() {
+    if (submitLock.current) return;
     const r = repairRequestSchema.safeParse(payload);
     if (!r.success) { toast.error(r.error.issues[0]?.message ?? "Formulaire incomplet"); return; }
+    submitLock.current = true;
     setSubmitting(true);
     try {
       const res = await submitRepairRequest({ data: r.data });
       setDoneId(res.id);
-      localStorage.removeItem(DRAFT_KEY);
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* Submission succeeded; local cleanup is best-effort. */ }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erreur lors de l'envoi");
-    } finally { setSubmitting(false); }
+    } finally { submitLock.current = false; setSubmitting(false); }
   }
 
   if (doneId) {
@@ -160,7 +258,7 @@ function QuotePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="quote-page mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <h1 className="text-3xl font-bold sm:text-4xl">Demander un devis gratuit</h1>
       <p ref={headingRef} tabIndex={-1} className="mt-2 text-muted-foreground outline-none" aria-live="polite">Étape {step + 1} sur 7 — {STEPS[step]}</p>
       {restored && (
@@ -170,10 +268,13 @@ function QuotePage() {
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <SaveIndicator status={saveStatus} />
+        <div className="space-y-1"><SaveIndicator status={saveStatus} /><p className="max-w-xl text-[11px] leading-4 text-muted-foreground">Votre brouillon est conservé sur cet appareil. Évitez un appareil partagé et effacez le brouillon après votre demande.</p></div>
+        <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={() => { if (window.confirm("Effacer le brouillon et recommencer ?")) resetDraft(); }} disabled={isDraftEmpty(draft) || uploading || submitting}>Effacer le brouillon</Button>
         <Button type="button" variant="outline" size="sm" onClick={makeResumeLink} disabled={creatingLink || isDraftEmpty(draft)}>
           {creatingLink ? <Loader2 className="animate-spin" /> : <Link2 />} Reprendre plus tard
         </Button>
+        </div>
       </div>
       {resumeLink && (
         <div className="mt-3 rounded-xl border bg-card p-4 text-sm" role="status">
@@ -186,7 +287,7 @@ function QuotePage() {
           <Button variant="destructive" size="sm" className="mt-3" onClick={async()=>{try{const token=resumeLink.url.split('/').pop();if(!token)return;await revokeLink({data:{token}});setResumeLink(null);toast.success(t('security.revoked'));}catch{toast.error(t('security.error'));}}}>{t('security.revoke')}</Button>
         </div>
       )}
-      <Progress value={((step + 1) / 7) * 100} className="mt-4 h-2" />
+      <Progress value={((step + 1) / 7) * 100} aria-label={`Progression du formulaire : étape ${step + 1} sur 7`} className="mt-4 h-2" />
       <ol className="mt-4 hidden gap-2 sm:flex">
         {STEPS.map((s, i) => (
           <li key={s} className={cn("flex-1 text-center text-xs font-medium", i <= step ? "text-primary" : "text-muted-foreground")}>{s}</li>
@@ -198,15 +299,23 @@ function QuotePage() {
         {step === 0 && (
           <Choice label="Quel type d'appareil ?" error={errors.category}
             options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} value={category}
-            onChange={(v) => { setCategory(v); const c = CATEGORIES.find((x) => x.slug === v); setBrand(c?.brands.length === 1 ? (c.brands[0] ?? "") : ""); setModel(""); }} />
+            onChange={(v) => { setCategory(v); setErrors((e) => ({ ...e, category: undefined })); const c = CATEGORIES.find((x) => x.slug === v); setBrand(c?.brands.length === 1 ? (c.brands[0] ?? "") : ""); setModel(""); }} />
         )}
         {step === 1 && cat && (
-          <Choice label="Quelle marque ?" error={errors.brand} options={cat.brands.map((b) => ({ value: b, label: b }))} value={brand} onChange={(v) => { setBrand(v); setModel(""); }} />
+          <Choice label="Quelle marque ?" error={errors.brand} options={cat.brands.map((b) => ({ value: b, label: b }))} value={brand} onChange={(v) => { setBrand(v); setErrors((e) => ({ ...e, brand: undefined })); setModel(""); }} />
+        )}
+        {step === 1 && brand && brandProfile && (
+          <div className="mt-4 rounded-xl border bg-muted/30 p-4 text-sm" aria-live="polite">
+            <p className="font-semibold">Repères marque : {brandProfile.name}</p>
+            <p className="mt-1 text-muted-foreground">{brandProfile.information}</p>
+            {brandProfile.country && <p className="mt-1 text-muted-foreground">Origine de la marque : {brandProfile.country}</p>}
+            <p className="mt-2 text-muted-foreground">{brandProfile.modelCodeAdvice}</p>
+          </div>
         )}
         {step === 2 && (
           <div className="space-y-3">
             <Label htmlFor="model" className="text-lg font-semibold">Quel modèle ?</Label>
-            <Input id="model" aria-invalid={!!errors.model} aria-describedby={errors.model ? "model-error" : undefined} value={model} maxLength={120} onChange={(e) => setModel(e.target.value)} placeholder="Ex. : iPhone 13, PS5, Galaxy S23…" className="h-12 text-base" />
+            <Input id="model" aria-invalid={!!errors.model} aria-describedby={errors.model ? "model-error" : undefined} value={model} maxLength={120} onChange={(e) => { setModel(e.target.value); setErrors((current) => ({ ...current, model: undefined })); }} placeholder="Ex. : iPhone 13, PS5, Galaxy S23…" className="h-12 text-base" />
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {suggestions.map((s) => (
@@ -215,30 +324,46 @@ function QuotePage() {
               </div>
             )}
             <FieldError id="model-error" msg={errors.model} />
+            {partFamily && (
+              <div className="rounded-xl border bg-muted/30 p-4 text-sm">
+                <p className="font-semibold">Familles de pièces courantes — {brand} / {cat?.name}</p>
+                <p className="mt-1 text-muted-foreground">{partFamily.parts.slice(0, 12).join(" · ")}{partFamily.parts.length > 12 ? ` · et ${partFamily.parts.length - 12} autres familles` : ""}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{partFamily.compatibilityRule}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{partFamily.safetyNote}</p>
+              </div>
+            )}
           </div>
         )}
         {step === 3 && (
-          <Choice label="Quelle est la panne ?" error={errors.issue} options={ISSUES.map((i) => ({ value: i, label: i }))} value={issue} onChange={setIssue} />
+          <Choice label="Quelle est la panne ?" error={errors.issue} options={ISSUES.map((i) => ({ value: i, label: i }))} value={issue} onChange={(v) => { setIssue(v); setErrors((current) => ({ ...current, issue: undefined })); }} />
         )}
         {step === 4 && (
           <div className="space-y-4">
             <Label htmlFor="desc" className="text-lg font-semibold">Décrivez le problème</Label>
-            <Textarea id="desc" aria-invalid={!!errors.description} aria-describedby={errors.description ? "desc-error" : undefined} rows={6} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Depuis quand ? Dans quelles circonstances ? Avez-vous déjà tenté une réparation ?" className="text-base" />
+            <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-4 text-sm leading-6" role="note">
+              <p className="font-semibold text-foreground">Précaution importante</p>
+              <p className="mt-1 text-muted-foreground">En cas de batterie gonflée, fumée, odeur de brûlé, liquide dans un appareil branché ou échauffement anormal, cessez de l’utiliser. Ne tentez pas de l’ouvrir et éloignez-vous si un danger est présent.</p>
+            </div>
+            <Suspense fallback={<div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground" role="status">Chargement du diagnostic guidé…</div>}>
+              <GuidedDiagnostic onApply={(summary) => setDescription(current => current.trim() ? `${current.trim()}\n\n${summary}`.slice(0, 2000) : summary.slice(0, 2000))} />
+            </Suspense>
+            <Textarea id="desc" aria-invalid={!!errors.description} aria-describedby={errors.description ? "desc-error" : undefined} rows={6} maxLength={2000} value={description} onChange={(e) => { setDescription(e.target.value); setErrors((current) => ({ ...current, description: undefined })); }} placeholder="Depuis quand ? Dans quelles circonstances ? Avez-vous déjà tenté une réparation ?" className="text-base" />
             <p className="text-right text-xs text-muted-foreground">{description.length}/2000</p>
             <FieldError id="desc-error" msg={errors.description} />
             <div>
               <p className="mb-2 font-medium">Photos (facultatif, {MAX_PHOTOS} max, 5 Mo chacune)</p>
+              <p className="sr-only" role="status" aria-live="polite">{uploading ? "Vérification et envoi des photos en cours." : `${photos.length} photo(s) ajoutée(s) sur ${MAX_PHOTOS}.`}</p>
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {photos.map((p) => (
                   <div key={p.path} className="relative aspect-square overflow-hidden rounded-xl border">
-                    {p.preview ? <img src={p.preview} alt={p.name} className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center p-1 text-center text-[10px] text-muted-foreground">{p.name}</span>}
-                    <button type="button" aria-label="Retirer la photo" onClick={() => setPhotos((x) => x.filter((y) => y.path !== p.path))} className="absolute right-1 top-1 rounded-full bg-background/90 p-1"><X className="h-3 w-3" /></button>
+                    {p.preview ? <img src={p.preview} alt={p.name} loading="lazy" decoding="async" width={160} height={160} className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center p-1 text-center text-[10px] text-muted-foreground">{p.name}</span>}
+                    <button type="button" aria-label="Retirer la photo" onClick={() => { if (p.preview) { URL.revokeObjectURL(p.preview); photoUrls.current.delete(p.preview); } setPhotos((x) => x.filter((y) => y.path !== p.path)); }} className="absolute right-1 top-1 rounded-full bg-background/90 p-1"><X className="h-3 w-3" /></button>
                   </div>
                 ))}
                 {photos.length < MAX_PHOTOS && (
                   <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed text-muted-foreground transition-colors hover:border-primary hover:text-primary">
                     {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple className="sr-only" disabled={uploading} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple aria-label="Ajouter des photos de la panne" className="sr-only" disabled={uploading} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
                   </label>
                 )}
               </div>
@@ -249,10 +374,10 @@ function QuotePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <h2 className="text-lg font-semibold sm:col-span-2">Vos coordonnées</h2>
             <Field id="fullName" label="Nom complet" value={contact.fullName} error={errors.fullName} autoComplete="name" onChange={(v) => { setContact({ ...contact, fullName: v }); setErrors((e) => ({ ...e, fullName: undefined })); }} className="sm:col-span-2" />
-            <Field id="email" label="E-mail" type="email" value={contact.email} error={errors.email} autoComplete="email" onChange={(v) => setContact({ ...contact, email: v })} />
-            <Field id="phone" label="Téléphone (facultatif)" type="tel" value={contact.phone} error={errors.phone} autoComplete="tel" onChange={(v) => setContact({ ...contact, phone: v })} />
-            <Field id="city" label="Ville" value={contact.city} error={errors.city} autoComplete="address-level2" onChange={(v) => setContact({ ...contact, city: v })} />
-            <Field id="postalCode" label="Code postal" value={contact.postalCode} error={errors.postalCode} inputMode="numeric" autoComplete="postal-code" onChange={(v) => setContact({ ...contact, postalCode: v.replace(/\D/g, "").slice(0, 5) })} />
+            <Field id="email" label="E-mail" type="email" value={contact.email} error={errors.email} autoComplete="email" onChange={(v) => { setContact({ ...contact, email: v }); setErrors((e) => ({ ...e, email: undefined })); }} />
+            <Field id="phone" label="Téléphone (facultatif)" type="tel" value={contact.phone} error={errors.phone} autoComplete="tel" onChange={(v) => { setContact({ ...contact, phone: v }); setErrors((e) => ({ ...e, phone: undefined })); }} />
+            <Field id="city" label="Ville" value={contact.city} error={errors.city} autoComplete="address-level2" onChange={(v) => { setContact({ ...contact, city: v }); setErrors((e) => ({ ...e, city: undefined })); }} />
+            <Field id="postalCode" label="Code postal" value={contact.postalCode} error={errors.postalCode} inputMode="numeric" autoComplete="postal-code" onChange={(v) => { setContact({ ...contact, postalCode: v.replace(/\D/g, "").slice(0, 5) }); setErrors((e) => ({ ...e, postalCode: undefined })); }} />
           </div>
         )}
         {step === 6 && (
@@ -264,9 +389,13 @@ function QuotePage() {
               ))}
               <div className="rounded-xl bg-muted p-3 sm:col-span-2"><dt className="text-muted-foreground">Description</dt><dd className="whitespace-pre-wrap">{description}</dd></div>
             </dl>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={copySummary}><Copy className="mr-2 size-4" /> Copier le récapitulatif</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 size-4" /> Imprimer</Button>
+            </div>
             <label className="flex items-start gap-3 text-sm">
               <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
-              <span>J'accepte que mes informations soient transmises aux réparateurs concernés, conformément à la <Link to="/confidentialite" className="text-primary underline">politique de confidentialité</Link>.</span>
+              <span>J'accepte que mes informations soient transmises aux réparateurs concernés, conformément à la <Link to="/confidentialite" className="text-primary underline">politique de confidentialité</Link>. <span className="block mt-1 text-xs text-muted-foreground">Cette confirmation est nécessaire pour envoyer votre demande.</span></span>
             </label>
           </div>
         )}
@@ -290,7 +419,7 @@ function QuotePage() {
 function SaveIndicator({ status }: { status: SaveStatus }) {
   if (status.state === "idle") return <p className="text-xs text-muted-foreground">Votre saisie sera sauvegardée automatiquement.</p>;
   if (status.state === "error") return (
-    <p role="alert" data-testid="save-status" className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="h-4 w-4" /> Échec de la sauvegarde sur cet appareil. Utilisez « Reprendre plus tard ».</p>
+    <p role="alert" data-testid="save-status" className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive"><AlertTriangle className="h-4 w-4" /> Sauvegarde locale indisponible. Gardez cette page ouverte et copiez le récapitulatif à la dernière étape.</p>
   );
   return (
     <p aria-live="polite" data-testid="save-status" className="inline-flex items-center gap-1.5 text-xs font-medium text-success"><CloudCheck className="h-4 w-4" /> Brouillon enregistré à {new Date(status.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>

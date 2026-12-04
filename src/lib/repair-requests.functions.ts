@@ -1,14 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { CATEGORIES, ISSUES } from "./catalog";
+import { getPhotoValidationError, MAX_PHOTO_BYTES, photoExtensionForMime } from "./quote-draft";
 
-export const repairRequestSchema = z.object({
+export const repairRequestBaseSchema = z.object({
   category: z.string().refine((v) => CATEGORIES.some((c) => c.slug === v), "Catégorie invalide"),
   brand: z.string().trim().min(1).max(80),
   model: z.string().trim().min(1, "Indiquez le modèle").max(120),
   issue: z.enum(ISSUES),
   description: z.string().trim().min(10, "Décrivez le problème (10 caractères min.)").max(2000),
-  photoPaths: z.array(z.string().regex(/^requests\/[\w-]+\/[\w.-]+$/)).max(5),
+  photoPaths: z.array(z.string().regex(/^requests\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|heic)$/i)).max(5),
   fullName: z.string().trim().min(2, "Nom requis").max(100),
   email: z.string().trim().email("E-mail invalide").max(255),
   phone: z.string().trim().max(20).regex(/^[+\d\s().-]*$/, "Téléphone invalide").optional().or(z.literal("")),
@@ -16,12 +17,54 @@ export const repairRequestSchema = z.object({
   postalCode: z.string().trim().regex(/^\d{5}$/, "Code postal à 5 chiffres"),
   consent: z.literal(true),
 });
+export const repairRequestSchema = repairRequestBaseSchema.superRefine((request, ctx) => {
+  const paths = request.photoPaths;
+  if (new Set(paths).size !== paths.length) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["photoPaths"], message: "Une même photo ne peut pas être envoyée plusieurs fois" });
+  }
+  const folders = new Set(paths.map((path) => path.split("/")[1]));
+  if (folders.size > 1) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["photoPaths"], message: "Les photos doivent appartenir à la même demande" });
+  }
+});
 export type RepairRequestInput = z.infer<typeof repairRequestSchema>;
 
 export const submitRepairRequest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => repairRequestSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Re-check every uploaded object on the server. Browser-side validation is
+    // only a convenience and can be bypassed by calling this endpoint directly.
+    for (const path of data.photoPaths) {
+      const extension = path.split(".").pop()?.toLowerCase();
+      const mime = extension === "jpg" || extension === "jpeg" ? "image/jpeg"
+        : extension === "png" ? "image/png"
+        : extension === "webp" ? "image/webp"
+        : extension === "heic" ? "image/heic" : "";
+      if (!mime || !photoExtensionForMime(mime)) {
+        throw new Error("Une photo jointe n'a pas un format accepté.");
+      }
+      const [, folder, filename] = path.split("/");
+      const bucket = supabaseAdmin.storage.from("repair-photos");
+      const { data: objects, error: listError } = await bucket.list(folder, { limit: 100, search: filename });
+      const storedObject = objects?.find((object) => object.name === filename);
+      const storedSize = Number(storedObject?.metadata?.size);
+      if (listError || !storedObject || !Number.isFinite(storedSize) || storedSize <= 0 || storedSize > MAX_PHOTO_BYTES) {
+        console.warn("repair_request photo metadata invalid", listError?.message ?? "missing or oversized object");
+        throw new Error("Une photo jointe est indisponible ou dépasse la limite de 5 Mo.");
+      }
+      const { data: file, error: photoError } = await bucket.download(path);
+      if (photoError || !file) {
+        console.warn("repair_request photo download failed", photoError?.message ?? "missing object");
+        throw new Error("Une photo jointe est indisponible. Retirez-la puis réessayez.");
+      }
+      const invalidPhoto = getPhotoValidationError(mime, file.size, new Uint8Array(await file.arrayBuffer()));
+      if (invalidPhoto) {
+        throw new Error("Une photo jointe est invalide ou dépasse la limite de 5 Mo.");
+      }
+    }
+
     const { data: row, error } = await supabaseAdmin
       .from("repair_requests")
       .insert({

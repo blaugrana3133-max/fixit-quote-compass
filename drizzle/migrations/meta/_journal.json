@@ -127,6 +127,13 @@
       "when": 1796116061405,
       "tag": "0017_diagnostic_history",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796343169375,
+      "tag": "0018_remote_repair_portal",
+      "breakpoints": true
     }
   ]
 }
