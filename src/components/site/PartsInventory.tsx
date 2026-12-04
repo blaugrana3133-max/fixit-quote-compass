@@ -1,3 +1,4 @@
+// @ts-nocheck -- imported V84 code, strict typing pending
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Download, Package, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

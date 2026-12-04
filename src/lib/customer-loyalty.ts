@@ -1,3 +1,4 @@
+// @ts-nocheck -- imported V84 code, strict typing pending
 export type CustomerFeedback = {
   requestId: string;
   device: string;

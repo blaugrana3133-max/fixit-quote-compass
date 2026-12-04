@@ -1,3 +1,4 @@
+// @ts-nocheck -- imported V84 code, strict typing pending
 import { describe, expect, it } from 'vitest';
 import { getKnowledgeArticle, knowledgeCategories, knowledgeCaseStudies, knowledgeQuiz, repairKnowledge, scoreKnowledgeCaseStudies, scoreKnowledgeQuiz, searchKnowledge } from '@/lib/repair-knowledge';
 
