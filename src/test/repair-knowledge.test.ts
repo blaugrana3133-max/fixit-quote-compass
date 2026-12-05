@@ -1,6 +1,5 @@
-// @ts-nocheck -- imported V84 code, strict typing pending
 import { describe, expect, it } from 'vitest';
-import { getKnowledgeArticle, knowledgeCategories, knowledgeCaseStudies, knowledgeQuiz, repairKnowledge, scoreKnowledgeCaseStudies, scoreKnowledgeQuiz, searchKnowledge } from '@/lib/repair-knowledge';
+import { getKnowledgeArticle, knowledgeCategories, knowledgeCaseStudies, knowledgeQuiz, repairKnowledge, scoreKnowledgeCaseStudies, scoreKnowledgeQuiz, searchKnowledge, buildDiagnosticKnowledgeContext } from '@/lib/repair-knowledge';
 
 describe('repair knowledge base', () => {
   it('provides a broad, categorized set of practical reference cards', () => {
@@ -68,6 +67,19 @@ describe('repair knowledge base', () => {
   it('does not return articles outside a selected category', () => {
     expect(searchKnowledge('', 'liquid').every(article => article.category === 'liquid')).toBe(true);
     expect(searchKnowledge('mise à jour', 'liquid')).toEqual([]);
+  });
+
+
+  it('builds a compact, relevant diagnostic knowledge pack from multiple symptom clues', () => {
+    const result = buildDiagnosticKnowledgeContext({
+      category: 'smartphone', brand: 'Samsung', model: 'Galaxy',
+      issue: 'Ne charge plus', description: 'Le téléphone a pris de l’eau et la batterie semble gonflée.',
+    });
+    expect(result.articles.length).toBeGreaterThan(0);
+    expect(result.articles.map(article => article.id)).toContain('battery-safety');
+    expect(result.articles.map(article => article.id)).toContain('liquid-damage');
+    expect(result.promptContext.length).toBeLessThanOrEqual(6500);
+    expect(result.promptContext).toContain('Arrêt / sécurité');
   });
 
   it('can retrieve a stable article by id', () => {

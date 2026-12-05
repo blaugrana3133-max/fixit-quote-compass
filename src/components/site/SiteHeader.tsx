@@ -59,7 +59,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <button onClick={() => setLocale(other)} className="rounded-md px-2 py-1 text-xs font-bold uppercase text-muted-foreground hover:text-foreground" aria-label={`Passer en ${other === "fr" ? "français" : "anglais"}`}>
+          <button type="button" onClick={() => setLocale(other)} className="rounded-md px-2 py-1 text-xs font-bold uppercase text-muted-foreground hover:text-foreground" aria-label={`Passer en ${other === "fr" ? "français" : "anglais"}`}>
             {other}
           </button>
           <Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to={signedIn ? "/mes-devis" : "/connexion"}>{signedIn ? "Mon espace client" : t("nav.login")}</Link></Button>

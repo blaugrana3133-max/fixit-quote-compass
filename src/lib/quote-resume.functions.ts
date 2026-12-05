@@ -97,6 +97,8 @@ export const renewResumeLink = createServerFn({ method: "POST" })
 export const revokeResumeLink = createServerFn({ method: 'POST' })
   .inputValidator((d: unknown) => z.object({ token: tokenSchema }).parse(d))
   .handler(async ({ data }) => {
+    const { resumeGuard } = await import('./security.server');
+    await resumeGuard();
     const db = await admin();
     const {error}=await db.rpc('quote_revoke_atomic',{p_hash:await sha256(data.token)});
     if(error)throw new Error('Révocation impossible.');

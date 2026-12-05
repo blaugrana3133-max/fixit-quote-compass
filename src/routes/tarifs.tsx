@@ -2,20 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, CircleHelp, FileText, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/tarifs" }],
+    links: [{ rel: "canonical", href: siteUrl("/tarifs") }],
     meta: [
       { title: "Tarifs et devis de réparation — RepairNow" },
       { name: "description", content: "La demande de devis RepairNow est gratuite et sans engagement. Découvrez comment les tarifs de réparation sont présentés avant de décider." },
       { property: "og:type", content: "website" },
       { property: "og:title", content: "Tarifs et devis de réparation — RepairNow" },
       { property: "og:description", content: "Demandez gratuitement un devis de réparation et étudiez les propositions sans engagement." },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
     ],
     scripts: [{
       type: "application/ld+json",

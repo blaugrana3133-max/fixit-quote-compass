@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { CATEGORIES, ISSUES, MODEL_SUGGESTIONS, buildBrandDirectory, getBrandProfile, getPartFamily } from "@/lib/catalog";
-import { repairRequestSchema, repairRequestBaseSchema, submitRepairRequest } from "@/lib/repair-requests.functions";
+import { repairRequestSchema, submitRepairRequest } from "@/lib/repair-requests.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { DRAFT_KEY, isDraftEmpty, parseDraft, photoExtensionForMime, getPhotoValidationError, MAX_PHOTO_BYTES, saveDraft, type Draft, type SaveStatus } from "@/lib/quote-draft";
 import { createResumeLink, revokeResumeLink } from "@/lib/quote-resume.functions";
 import { useServerFn } from '@tanstack/react-start';
 import { useI18n } from '@/lib/i18n';
+import { siteUrl } from "@/lib/site-url";
 // Keep the optional guided questionnaire out of the initial quote-form chunk.
 const GuidedDiagnostic = lazy(() =>
   import('@/components/site/GuidedDiagnostic').then((module) => ({ default: module.GuidedDiagnostic })),
@@ -25,11 +26,11 @@ import { z } from "zod";
 export const Route = createFileRoute("/devis")({
   validateSearch: z.object({ category: z.string().optional() }),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/devis" }],
+    links: [{ rel: "canonical", href: siteUrl("/devis") }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
       { title: "Demander un devis de réparation gratuit — RepairNow" },
       { name: "description", content: "Décrivez votre appareil et sa panne en 7 étapes et transmettez une demande de devis gratuite, sans engagement." },
       { property: "og:title", content: "Demande de devis gratuit — RepairNow" },
@@ -186,7 +187,7 @@ function QuotePage() {
     if (step === 3 && !issue) e.issue = "Choisissez une panne";
     if (step === 4 && description.trim().length < 10) e.description = "Décrivez le problème (10 caractères min.)";
     if (step === 5) {
-      const r = repairRequestBaseSchema.pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
+      const r = repairRequestSchema.pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
       if (!r.success) r.error.issues.forEach((i) => { const k = i.path[0] as keyof Errors; if (!e[k]) e[k] = i.message; });
     }
     setErrors(e);

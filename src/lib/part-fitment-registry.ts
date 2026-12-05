@@ -81,10 +81,79 @@ export function arePartReferencesIdentical(first: string, second: string): boole
 export function isSecureSourceUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+    const hostname = parsed.hostname.toLocaleLowerCase('en-US');
+    return parsed.protocol === 'https:' && Boolean(hostname) && !parsed.username && !parsed.password
+      && hostname !== 'localhost' && !hostname.endsWith('.local');
   } catch {
     return false;
   }
+}
+
+export type FitmentReviewSeverity = 'blocking' | 'warning' | 'info';
+export interface FitmentReviewIssue {
+  code: string;
+  severity: FitmentReviewSeverity;
+  message: string;
+}
+
+const SOURCE_AUTHORITY: Record<FitmentSourceType, { level: number; label: string }> = {
+  'manufacturer-catalog': { level: 4, label: 'Constructeur' },
+  'manufacturer-manual': { level: 4, label: 'Documentation constructeur' },
+  'authorized-distributor': { level: 3, label: 'Distributeur agréé' },
+  'licensed-database': { level: 3, label: 'Base professionnelle sous licence' },
+  'independent-catalog': { level: 2, label: 'Catalogue indépendant' },
+  'supplier-listing': { level: 1, label: 'Fiche fournisseur' },
+};
+
+export function getFitmentSourceAuthority(sourceType: FitmentSourceType | '') {
+  if (!sourceType) return { level: 0, label: 'Source non renseignée' };
+  return SOURCE_AUTHORITY[sourceType];
+}
+
+function isRealIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function reviewDetailedFitment(record: DetailedPartFitmentRecord, now = new Date()): FitmentReviewIssue[] {
+  const issues: FitmentReviewIssue[] = [];
+  const add = (code: string, severity: FitmentReviewSeverity, message: string) => issues.push({ code, severity, message });
+
+  if (!record.modelCode.trim()) add('model-code-missing', 'blocking', 'Le code modèle complet manque : le nom commercial seul ne suffit pas.');
+  if (!record.evidence) add('evidence-missing', 'blocking', 'Le constat issu de la source doit être sélectionné.');
+  if (!record.oemPartNumber.trim() && !record.replacementPartNumber.trim()) add('part-reference-missing', 'blocking', 'Aucune référence OEM ou de remplacement n’est renseignée.');
+  if (!record.sourceType || !record.sourceTitle.trim() || !record.sourceUrl.trim()) add('source-incomplete', 'blocking', 'La nature, le titre et le lien de la source doivent être renseignés.');
+  else if (!isSecureSourceUrl(record.sourceUrl)) add('source-url-invalid', 'blocking', 'Le lien source doit être une URL HTTPS valide, sans identifiant intégré.');
+  if (!isRealIsoDate(record.checkedOn)) add('checked-date-invalid', 'blocking', 'La date de consultation doit être une vraie date au format AAAA-MM-JJ.');
+  else {
+    const checkedAt = new Date(`${record.checkedOn}T00:00:00.000Z`).getTime();
+    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    if (checkedAt > today) add('checked-date-future', 'blocking', 'La date de consultation est dans le futur.');
+    else if (today - checkedAt > 365 * 24 * 60 * 60 * 1000) add('source-stale', 'warning', 'Preuve consultée il y a plus de 12 mois : revérifier la disponibilité et la révision.');
+  }
+
+  const detailFields: Array<[keyof DetailedPartFitmentRecord, string]> = [
+    ['region', 'Région / marché'], ['hardwareRevision', 'Révision matérielle'],
+    ['connector', 'Connecteur / brochage'], ['dimensions', 'Dimensions / contraintes'], ['supersedes', 'Historique de remplacement OEM'],
+  ];
+  for (const [field, label] of detailFields) {
+    if (!String(record[field] ?? '').trim()) add(`detail-${field}-missing`, 'warning', `${label} non documenté.`);
+  }
+  for (const check of FITMENT_CHECKS) {
+    if (!record.checks[check.id]) add(`check-${check.id}-pending`, 'warning', `Recoupement à effectuer : ${check.label.toLocaleLowerCase('fr')}.`);
+  }
+
+  const authority = getFitmentSourceAuthority(record.sourceType);
+  if (authority.level <= 1 && record.evidence === 'exact-model-listed') add('low-authority-source', 'warning', 'Une fiche fournisseur seule ne remplace pas une preuve constructeur ou une base autorisée.');
+  if (record.evidence === 'supplier-confirmed') add('supplier-confirmation-only', 'warning', 'Conserver la confirmation écrite et obtenir un recoupement constructeur avant montage.');
+  if (record.oemPartNumber.trim() && record.replacementPartNumber.trim() && arePartReferencesIdentical(record.oemPartNumber, record.replacementPartNumber)) {
+    add('same-oem-replacement-reference', 'info', 'Les deux références sont identiques après normalisation ; vérifier qu’il ne s’agit pas d’une simple recopie.');
+  }
+  if (record.evidence === 'mismatch') add('source-mismatch', 'blocking', 'La source indique une incompatibilité : ne pas commander ni monter.');
+  if (record.evidence === 'not-listed') add('source-not-listed', 'blocking', 'Le modèle est absent de la source consultée : aucune compatibilité ne peut être déduite.');
+  if (record.evidence === 'name-only') add('name-only-evidence', 'blocking', 'Une correspondance de nom commercial ne prouve pas la compatibilité.');
+  return issues;
 }
 
 export function assessDetailedFitment(record: DetailedPartFitmentRecord): FitmentStatus {
@@ -107,9 +176,11 @@ export function assessDetailedFitment(record: DetailedPartFitmentRecord): Fitmen
 
 export function createFitmentExport(record: DetailedPartFitmentRecord) {
   return {
-    schema: 'repairnow.part-fitment.v1',
+    schema: 'repairnow.part-fitment.v2',
     exportedAt: new Date().toISOString(),
     status: assessDetailedFitment(record),
+    sourceAuthority: getFitmentSourceAuthority(record.sourceType),
+    review: reviewDetailedFitment(record),
     referenceComparison: record.oemPartNumber && record.replacementPartNumber
       ? { oem: record.oemPartNumber, replacement: record.replacementPartNumber, identicalTextNormalized: arePartReferencesIdentical(record.oemPartNumber, record.replacementPartNumber) }
       : null,

@@ -26,13 +26,15 @@ export function GuidedDiagnostic({ onApply }: { onApply: (text: string) => void 
   const [errorCode, setErrorCode] = useState('');
   const [details, setDetails] = useState('');
   const [connectionType, setConnectionType] = useState('');
+  const [usageImpact, setUsageImpact] = useState('');
+  const [frequency, setFrequency] = useState('');
   const [applied, setApplied] = useState(false);
   function toggle(value: string, setter: Dispatch<SetStateAction<string[]>>) {
     setter(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
     setApplied(false);
   }
   function apply() {
-    onApply(buildGuidedDiagnosticSummary({ symptoms, since, context, actions, observation, errorCode, details, connectionType: symptoms.includes('Problème de connexion') ? connectionType : '' }));
+    onApply(buildGuidedDiagnosticSummary({ symptoms, since, context, actions, observation, errorCode, details, connectionType: symptoms.includes('Problème de connexion') ? connectionType : '', usageImpact, frequency }));
     setApplied(true);
   }
   const followUp = symptoms.map(symptom => DIAGNOSTIC_FOLLOW_UP[symptom]).filter(Boolean);
@@ -44,6 +46,14 @@ export function GuidedDiagnostic({ onApply }: { onApply: (text: string) => void 
     {followUp.length > 0 && <div className="space-y-2 rounded-lg border bg-background/70 p-3"><p className="text-sm font-medium">Précisions utiles selon le symptôme</p><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{followUp.map(question=><li key={question}>{question}</li>)}</ul><label className="block space-y-1 text-sm font-medium">Votre observation<input className="h-10 w-full rounded-md border bg-background px-3 font-normal" maxLength={300} value={observation} onChange={e=>{setObservation(e.target.value);setApplied(false);}} placeholder="Décrivez ce que vous constatez…" /></label></div>}
     {context === 'Après un contact avec un liquide' && <aside className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm" role="note"><span className="font-semibold">Contact avec un liquide :</span> ne branchez pas l’appareil et ne tentez pas de le recharger. Éteignez-le si cela peut être fait sans risque et confiez-le à un professionnel. N’utilisez pas de source de chaleur.</aside>}
     {guidance.length > 0 && <aside className="space-y-2 rounded-lg border border-primary/20 bg-background/70 p-3" aria-label="Conseils de prudence adaptés aux symptômes"><p className="text-sm font-medium">Conseils de prudence selon vos symptômes</p>{guidance.map(item => <p key={item.symptom} className="text-sm text-muted-foreground"><span className="font-medium text-foreground">{item.symptom} :</span> {item.advice}</p>)}<p className="text-xs text-muted-foreground">Ces conseils ne constituent pas un diagnostic ni une consigne de réparation.</p></aside>}
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="space-y-1 text-sm font-medium">Quel est l’impact sur votre utilisation ?
+        <select className="h-11 w-full rounded-md border bg-background px-3 font-normal" value={usageImpact} onChange={e=>{setUsageImpact(e.target.value);setApplied(false);}}><option value="">Choisir (facultatif)</option><option>L’appareil est inutilisable</option><option>Une fonction importante ne marche plus</option><option>L’appareil fonctionne, mais avec gêne</option><option>Problème occasionnel ou mineur</option></select>
+      </label>
+      <label className="space-y-1 text-sm font-medium">À quelle fréquence le problème apparaît-il ?
+        <select className="h-11 w-full rounded-md border bg-background px-3 font-normal" value={frequency} onChange={e=>{setFrequency(e.target.value);setApplied(false);}}><option value="">Choisir (facultatif)</option><option>En permanence</option><option>Plusieurs fois par jour</option><option>De temps en temps</option><option>Une seule fois</option><option>Je ne sais pas</option></select>
+      </label>
+    </div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="space-y-1 text-sm font-medium">Depuis quand ?
         <select className="h-11 w-full rounded-md border bg-background px-3 font-normal" value={since} onChange={e=>{setSince(e.target.value);setApplied(false);}}><option>Aujourd’hui</option><option>Depuis quelques jours</option><option>Depuis plusieurs semaines</option><option>Depuis plusieurs mois</option><option>Depuis une chute / un incident</option><option>Je ne sais pas</option></select>

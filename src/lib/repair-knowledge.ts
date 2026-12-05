@@ -586,6 +586,73 @@ export function getKnowledgeArticle(id: string): KnowledgeArticle | undefined {
   return knowledgeById.get(id);
 }
 
+/** Build a compact, deterministic knowledge pack for the AI diagnostic.
+ * Individual symptom tokens are ranked independently so a long description
+ * does not accidentally require every word to occur in one article.
+ */
+export function buildDiagnosticKnowledgeContext(input: {
+  category?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  issue?: string | null;
+  description: string;
+  maxArticles?: number;
+}): { articles: KnowledgeArticle[]; promptContext: string } {
+  // Brand/model labels identify the device but usually add noise to symptom retrieval.
+  const source = [input.issue, input.description]
+    .filter((value): value is string => Boolean(value?.trim()))
+    .join(' ');
+  const normalized = normalizeKnowledgeText(source);
+  const stopWords = new Set(['avec', 'sans', 'dans', 'depuis', 'apres', 'avant', 'alors', 'plus', 'moins', 'tres', 'trop', 'une', 'des', 'les', 'sur', 'pour', 'par', 'est', 'sont', 'etre', 'avoir', 'cela', 'cette', 'cet', 'mon', 'ma', 'mes', 'son', 'sa', 'ses', 'qui', 'que', 'quoi', 'comment', 'quand', 'the', 'and', 'for', 'with', 'from', 'this', 'that', 'device', 'phone', 'laptop']);
+  const tokens = [...new Set(normalized.split(/[^a-z0-9+.-]+/).filter(token => token.length >= 3 && !stopWords.has(token)))].slice(0, 32);
+  const scores = new Map<string, { article: KnowledgeArticle; score: number }>();
+
+  for (const token of tokens) {
+    for (const article of searchKnowledge(token).slice(0, 8)) {
+      const current = scores.get(article.id);
+      const title = normalizeKnowledgeText(article.title);
+      const keywords = normalizeKnowledgeText(article.keywords.join(' '));
+      const weight = title.includes(token) ? 5 : keywords.includes(token) ? 3 : 1;
+      scores.set(article.id, { article, score: (current?.score ?? 0) + weight });
+    }
+  }
+
+  // Safety-critical references are deliberately included when their signals appear,
+  // even if a generic symptom would otherwise outrank them.
+  const safetySignals = [
+    { pattern: /gonfl|swollen|fumee|smoke|siffle|hiss|odeur de brule|burning smell/, id: 'battery-safety' },
+    { pattern: /liquid|liquide|eau|water|humid|humide|corrosion|oxydation/, id: 'liquid-damage' },
+    { pattern: /surchauff|tres chaud|very hot|temperature anormale|abnormal heat/, id: 'thermal' },
+  ];
+  for (const signal of safetySignals) {
+    if (!signal.pattern.test(normalized)) continue;
+    const article = getKnowledgeArticle(signal.id);
+    if (article) {
+      const current = scores.get(article.id);
+      scores.set(article.id, { article, score: Math.max(current?.score ?? 0, 100) });
+    }
+  }
+
+  const maxArticles = Math.min(6, Math.max(1, input.maxArticles ?? 4));
+  const specialistElectricalRequest = /electri|haute tension|photovolta|solaire|industriel|reseau electrique|batterie stationnaire/.test(normalized);
+  const articles = [...scores.values()]
+    .filter(item => item.score >= 3)
+    .filter(item => specialistElectricalRequest || !['electricity', 'mathematics'].includes(item.article.category))
+    .sort((a, b) => b.score - a.score || a.article.id.localeCompare(b.article.id))
+    .slice(0, maxArticles)
+    .map(item => item.article);
+
+  const promptContext = articles.map(article => [
+    `REFERENCE: ${article.title} (${article.category})`,
+    `Résumé: ${article.summary}`,
+    `Questions: ${article.questions.slice(0, 3).join(' | ')}`,
+    `Contrôles sûrs: ${article.checks.slice(0, 4).join(' | ')}`,
+    `Arrêt / sécurité: ${article.stopConditions.slice(0, 3).join(' | ')}`,
+  ].join('\n')).join('\n\n').slice(0, 6500);
+
+  return { articles, promptContext };
+}
+
 export type KnowledgeQuizQuestion = {
   id: string;
   prompt: string;

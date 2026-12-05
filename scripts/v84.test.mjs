@@ -7,8 +7,8 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 
 test('le module fournisseurs et rentabilité est relié à l’espace professionnel vérifié', () => {
   const workspace = read('src/components/site/ProfessionalWorkspace.tsx');
-  assert.match(workspace, /import \{ SuppliersProfitability \}/);
-  assert.match(workspace, /data\.profile\?\.verified&&<SuppliersProfitability/);
+  assert.match(workspace, /const SuppliersProfitability = lazy/);
+  assert.match(workspace, /data\.profile\?\.verified&&<DeferredWorkspacePanel title=\"Rentabilité fournisseurs\"><SuppliersProfitability/);
 });
 
 test('les fiches fournisseurs et coûts sont isolés par compte et sauvegardables', () => {

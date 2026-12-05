@@ -9,7 +9,7 @@ import { verifyQuoteCheckout } from '@/lib/remote-portal.functions';
 
 export const Route = createFileRoute('/paiement-confirme')({
   validateSearch: (search: Record<string, unknown>) => ({
-    session_id: typeof search['session_id'] === 'string' ? search['session_id'] : '',
+    session_id: typeof search.session_id === 'string' ? search.session_id : '',
   }),
   head: () => ({ meta: [{ title: 'Confirmation de paiement — RepairNow' }, { name: 'robots', content: 'noindex,nofollow' }] }),
   component: PaymentConfirmation,

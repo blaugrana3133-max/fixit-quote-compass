@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDiagnose, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage } from '@/lib/diagnostic-rules';
+import { canDiagnose, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage, getDiagnosticSafetyWarnings, assessDiagnosticEvidence, buildDiagnosticFollowUpQuestions } from '@/lib/diagnostic-rules';
 
 describe('diagnostic access and inputs', () => {
   const profile = { id: 'owner', verified: true };
@@ -20,6 +20,44 @@ describe('diagnostic access and inputs', () => {
     expect(validDiagnosticImage('data:image/png;base64,' + btoa('\x89PNG\r\n\x1a\n1234'))).toBe(true);
     expect(validDiagnosticImage('data:image/jpeg;base64,' + btoa('not an image'))).toBe(false);
   });
+
+  it('adds deterministic safety warnings for swollen batteries, liquid ingress and overheating', () => {
+    expect(getDiagnosticSafetyWarnings('La batterie semble gonflée').join(' ').toLowerCase()).toContain('arrêter');
+    expect(getDiagnosticSafetyWarnings('Appareil mouillé après infiltration').join(' ').toLowerCase()).toContain('ne pas connecter');
+    expect(getDiagnosticSafetyWarnings('Surchauffe au repos').join(' ').toLowerCase()).toContain('interrompre');
+    expect(getDiagnosticSafetyWarnings('Écran fissuré sans autre symptôme')).toEqual([]);
+  });
+
+
+  it('measures evidence completeness without presenting it as diagnostic confidence', () => {
+    const sparse = assessDiagnosticEvidence({ description: 'Ne démarre plus', photoCount: 0 });
+    expect(sparse.level).toBe('limited');
+    expect(sparse.missing).toContain('exact_model');
+    const detailed = assessDiagnosticEvidence({
+      category: 'smartphone', brand: 'Samsung', model: 'Galaxy S24', issue: 'Écran noir',
+      description: 'Depuis une chute hier, le téléphone vibre mais l’écran reste noir et les notifications arrivent.', photoCount: 2,
+    });
+    expect(detailed.level).toBe('strong');
+    expect(detailed.score).toBeGreaterThan(sparse.score);
+    expect(detailed.missing).toEqual([]);
+  });
+
+
+  it('builds targeted and bounded follow-up questions from the reported symptom', () => {
+    const screen = buildDiagnosticFollowUpQuestions({ issue: 'Écran noir', description: 'Après une chute, le téléphone vibre mais écran noir', missing: ['exact_model', 'context'] });
+    expect(screen.length).toBeGreaterThan(0);
+    expect(screen.length).toBeLessThanOrEqual(5);
+    expect(screen.some(question => question.toLowerCase().includes('vibre'))).toBe(true);
+    expect(screen.some(question => question.toLowerCase().includes('référence exacte'))).toBe(true);
+    const battery = buildDiagnosticFollowUpQuestions({ issue: 'Batterie gonflée', description: 'Le téléphone chauffe pendant la charge', missing: [] });
+    expect(battery.some(question => question.toLowerCase().includes('accessoire de charge'))).toBe(true);
+  });
+
+  it('keeps historical diagnostic records valid when evidence metadata is absent', () => {
+    const historical = { diagnosis: 'Hypothèse', checks: [], warnings: [], quoteDescription: 'Inspection à effectuer avant devis', minCents: null, maxCents: null };
+    expect(diagnosticSchema.safeParse(historical).success).toBe(true);
+  });
+
   it('rejects reversed and partially unknown quote ranges', () => {
     const result = { diagnosis: 'Hypothèse', checks: [], warnings: [], quoteDescription: 'Écran à examiner avant remplacement', minCents: 5000, maxCents: 9000 };
     expect(diagnosticSchema.safeParse(result).success).toBe(true);

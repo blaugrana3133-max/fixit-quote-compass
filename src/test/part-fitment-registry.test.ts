@@ -5,6 +5,8 @@ import {
   EMPTY_DETAILED_FITMENT,
   FITMENT_CHECKS,
   FITMENT_RESEARCH_SOURCES,
+  getFitmentSourceAuthority,
+  reviewDetailedFitment,
   findPartIdentifierProfile,
   PART_IDENTIFIER_PROFILES,
   PART_SOURCE_CATALOGS,
@@ -108,6 +110,17 @@ describe('model-to-part fitment registry', () => {
     expect(findPartIdentifierProfile('Dell')?.primaryIdentifier).toContain('Service Tag');
     expect(findPartIdentifierProfile('bosch')?.primaryIdentifier).toContain('E-Nr');
     expect(findPartIdentifierProfile('unknown-brand')).toBeUndefined();
+  });
+
+  it('audits evidence freshness, date validity, source quality and missing cross-checks', () => {
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    expect(reviewDetailedFitment(complete, now).some(issue => issue.severity === 'blocking')).toBe(false);
+    expect(reviewDetailedFitment({ ...complete, checkedOn: '2025-01-01' }, now).some(issue => issue.code === 'source-stale')).toBe(true);
+    expect(reviewDetailedFitment({ ...complete, checkedOn: '2026-02-31' }, now).some(issue => issue.code === 'checked-date-invalid')).toBe(true);
+    expect(reviewDetailedFitment({ ...complete, checkedOn: '2027-01-01' }, now).some(issue => issue.code === 'checked-date-future')).toBe(true);
+    expect(reviewDetailedFitment({ ...complete, sourceUrl: 'https://user:pass@example.com/parts' }, now).some(issue => issue.code === 'source-url-invalid')).toBe(true);
+    expect(reviewDetailedFitment({ ...complete, checks: { ...complete.checks, connector: false } }, now).some(issue => issue.code === 'check-connector-pending')).toBe(true);
+    expect(getFitmentSourceAuthority('manufacturer-catalog').level).toBeGreaterThan(getFitmentSourceAuthority('supplier-listing').level);
   });
 
   it('keeps reference sources secure and technical checks comprehensive', () => {

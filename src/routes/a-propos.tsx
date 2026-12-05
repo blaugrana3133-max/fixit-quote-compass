@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/a-propos" }],
+    links: [{ rel: "canonical", href: siteUrl("/a-propos") }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
       { title: "À propos de RepairNow — RepairNow" },
       { name: "description", content: "RepairNow aide à décrire une panne et à préparer une demande de devis pour réparer vos appareils plutôt que les remplacer." },
       { property: "og:title", content: "À propos de RepairNow — RepairNow" },

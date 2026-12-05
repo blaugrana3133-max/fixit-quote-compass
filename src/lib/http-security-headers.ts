@@ -11,6 +11,20 @@ export function applyHttpSecurityHeaders(response: Response, request: Request): 
   if (!headers.has("Referrer-Policy")) {
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   }
+  // Prevent third-party sites from framing RepairNow (clickjacking defense).
+  // SAMEORIGIN keeps legitimate same-origin application framing compatible.
+  if (!headers.has("X-Frame-Options")) {
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+  }
+  if (!headers.has("X-Permitted-Cross-Domain-Policies")) {
+    headers.set("X-Permitted-Cross-Domain-Policies", "none");
+  }
+  // RepairNow does not require browser geolocation or Topics for its current
+  // workflows. Camera and microphone are intentionally not restricted because
+  // the professional portal can use video rooms.
+  if (!headers.has("Permissions-Policy")) {
+    headers.set("Permissions-Policy", "geolocation=(), browsing-topics=()");
+  }
   if (new URL(request.url).protocol === "https:" && !headers.has("Strict-Transport-Security")) {
     headers.set("Strict-Transport-Security", "max-age=31536000");
   }

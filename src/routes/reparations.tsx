@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { PageShell } from "@/components/site/PageShell";
 import { matchesSearchQuery } from "@/lib/search";
 import { CATEGORIES as DEVICE_CATEGORIES } from "@/lib/catalog";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/reparations")({
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/reparations" }],
+    links: [{ rel: "canonical", href: siteUrl("/reparations") }],
     scripts: [{
       type: "application/ld+json",
       children: JSON.stringify({
@@ -18,8 +19,8 @@ export const Route = createFileRoute("/reparations")({
           {
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Accueil", item: "https://fixfinder-repair-network.lovable.app/" },
-              { "@type": "ListItem", position: 2, name: "Réparations", item: "https://fixfinder-repair-network.lovable.app/reparations" },
+              { "@type": "ListItem", position: 1, name: "Accueil", item: siteUrl("/") },
+              { "@type": "ListItem", position: 2, name: "Réparations", item: siteUrl("/reparations") },
             ],
           },
           {
@@ -42,10 +43,10 @@ export const Route = createFileRoute("/reparations")({
     { property: "og:title", content: "Nos catégories de réparation — RepairNow" },
     { property: "og:description", content: "Smartphone, ordinateur, console, télévision, électroménager et mobilité électrique : trouvez votre catégorie et préparez votre demande." },
     { property: "og:type", content: "website" },
-    { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+    { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
     { property: "og:image:alt", content: "Logo RepairNow" },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+    { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
   ]}),
   component: PReparations,
 });

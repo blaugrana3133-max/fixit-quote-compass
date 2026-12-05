@@ -16,6 +16,19 @@ export const diagnosticSchema = z.object({
   quoteDescription: z.string().min(10).max(2000),
   minCents: z.number().int().min(0).max(100000000).nullable(),
   maxCents: z.number().int().min(0).max(100000000).nullable(),
+  evidence: z.object({
+    level: z.enum(['limited', 'partial', 'strong']),
+    score: z.number().int().min(0).max(100),
+    missing: z.array(z.enum(['device_category', 'brand', 'exact_model', 'initial_issue', 'context', 'photos'])).max(6),
+  }).optional(),
+  followUpQuestions: z.array(z.string().min(1).max(300)).max(5).optional(),
+  hypotheses: z.array(z.object({
+    title: z.string().min(1).max(160),
+    plausibility: z.enum(['weak', 'possible', 'plausible']),
+    supportingEvidence: z.array(z.string().min(1).max(300)).max(4),
+    missingEvidence: z.array(z.string().min(1).max(300)).max(4),
+    validation: z.string().min(1).max(500),
+  })).max(4).optional(),
 }).superRefine((data, ctx) => {
   if ((data.minCents === null) !== (data.maxCents === null) ||
     (data.minCents !== null && data.maxCents !== null && data.minCents > data.maxCents)) {
@@ -23,6 +36,97 @@ export const diagnosticSchema = z.object({
   }
 });
 export type Diagnostic = z.infer<typeof diagnosticSchema>;
+
+export type DiagnosticEvidenceInput = {
+  category?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  issue?: string | null;
+  description: string;
+  photoCount: number;
+};
+
+/** Scores the completeness of submitted evidence, never the probability that a hypothesis is true. */
+export function assessDiagnosticEvidence(input: DiagnosticEvidenceInput) {
+  const missing: Array<'device_category' | 'brand' | 'exact_model' | 'initial_issue' | 'context' | 'photos'> = [];
+  let score = 0;
+  if (input.category?.trim()) score += 10; else missing.push('device_category');
+  if (input.brand?.trim()) score += 10; else missing.push('brand');
+  if (input.model?.trim()) score += 20; else missing.push('exact_model');
+  if (input.issue?.trim()) score += 10; else missing.push('initial_issue');
+  const description = input.description.trim();
+  if (description.length >= 120) score += 20;
+  else if (description.length >= 45) score += 14;
+  else score += 6;
+  if (/(depuis|apres|après|pendant|intermittent|intermittente|when|after|during|intermittent)/i.test(description)) score += 10;
+  else missing.push('context');
+  if (input.photoCount > 0) score += 10; else missing.push('photos');
+  // The available signals total 90 raw points; normalize to a clear 0–100 display.
+  score = Math.min(100, Math.round((score / 90) * 100));
+  return { level: score >= 75 ? 'strong' as const : score >= 45 ? 'partial' as const : 'limited' as const, score, missing };
+}
+
+
+/** Builds safe, targeted questions from the reported symptom and missing evidence. */
+export function buildDiagnosticFollowUpQuestions(input: { issue?: string | null; description: string; missing: string[] }): string[] {
+  const text = `${input.issue ?? ''} ${input.description}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const questions: string[] = [];
+  const add = (question: string) => { if (!questions.includes(question) && questions.length < 5) questions.push(question); };
+
+  if (/batterie|charge|charging|chargeur/.test(text)) {
+    add('Le symptôme apparaît-il avec un accessoire de charge compatible connu comme fonctionnel ?');
+    add('Le défaut concerne-t-il la charge, l’autonomie, ou les deux ?');
+  }
+  if (/ecran|display|affichage|noir|fissure|tactile/.test(text)) {
+    add('L’appareil émet-il un son, vibre-t-il ou reçoit-il des notifications malgré le défaut d’écran ?');
+    add('Le défaut est-il apparu après un choc, une pression ou sans événement particulier ?');
+  }
+  if (/demarre|allume|power|boot|ne s'allume|ne demarre/.test(text)) {
+    add('Un voyant, une vibration, un son ou une réaction quelconque est-il observable au démarrage ?');
+    add('Le problème est-il constant ou l’appareil démarre-t-il parfois ?');
+  }
+  if (/liquide|eau|humide|infiltration|wet/.test(text)) {
+    add('Un contact avec un liquide est-il confirmé, et l’appareil a-t-il été éteint depuis ?');
+  }
+  if (/surchauff|chauffe|temperature|overheat/.test(text)) {
+    add('La chaleur inhabituelle apparaît-elle au repos, à la charge ou pendant une utilisation précise ?');
+  }
+  if (/wifi|bluetooth|reseau|connexion|gps|signal/.test(text)) {
+    add('Le problème touche-t-il une seule fonction ou plusieurs connexions de l’appareil ?');
+    add('Le défaut se reproduit-il dans un autre lieu ou avec un autre accessoire compatible ?');
+  }
+  if (/bruit|vibration|claquement|grincement|noise/.test(text)) {
+    add('Le bruit apparaît-il au démarrage, pendant une fonction précise ou en continu ?');
+  }
+
+  if (input.missing.includes('exact_model')) add('Quelle est la référence exacte du modèle (étiquette ou paramètres), sans communiquer de numéro de série ?');
+  if (input.missing.includes('context')) add('Quand le problème a-t-il commencé et dans quelles circonstances précises ?');
+  if (input.missing.includes('photos')) add('Pouvez-vous joindre des photos nettes de l’appareil et de la zone concernée, sans données personnelles visibles ?');
+  if (input.missing.includes('brand')) add('Quelle est la marque de l’appareil ?');
+  if (input.missing.includes('device_category')) add('De quel type d’appareil s’agit-il exactement ?');
+  if (questions.length === 0) {
+    add('Le défaut est-il permanent ou intermittent ?');
+    add('Quelles vérifications non invasives ont déjà été réalisées et avec quel résultat ?');
+  }
+  return questions.slice(0, 5);
+}
+
+
+/** Deterministic hazard flags that must not depend on the language model. */
+export function getDiagnosticSafetyWarnings(text: string): string[] {
+  const normalized = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const warnings: string[] = [];
+  if (/batterie.{0,24}(gonfl|deform)|gonfl.{0,24}batter|swollen battery|battery.{0,20}swollen|fumee|smoke|siffle|hissing|odeur de brule|burning smell/.test(normalized)) {
+    warnings.push('ALERTE SÉCURITÉ : suspicion de batterie endommagée ou d’incident thermique. Arrêter l’utilisation et la charge ; ne pas comprimer, percer, chauffer ni manipuler la batterie. Appliquer la procédure de sécurité de l’atelier.');
+  }
+  if (/liquide|eau|humide|mouille|infiltration|liquid ingress|water damage|wet device/.test(normalized)) {
+    warnings.push('ALERTE LIQUIDE : ne pas connecter ni recharger l’appareil suspect. Documenter les faits et appliquer la procédure fabricant/atelier avant tout essai.');
+  }
+  if (/surchauff|tres chaud|temperature anormale|chauffe au repos|overheat|abnormal heat|very hot/.test(normalized)) {
+    warnings.push('ALERTE THERMIQUE : interrompre les essais et la charge en cas de chaleur inhabituelle. Laisser la situation être évaluée selon la procédure de sécurité adaptée.');
+  }
+  return [...new Set(warnings)].slice(0, 3);
+}
 export type DiagnosticInput = z.infer<typeof diagnosticInputSchema>;
 
 // Check decoded bytes as well as the claimed MIME type. No remote URLs are accepted.

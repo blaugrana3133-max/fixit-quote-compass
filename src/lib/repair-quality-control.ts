@@ -45,14 +45,17 @@ export type QualityControlSummary = {
   notApplicable: number;
   pending: number;
   criticalFailures: string[];
+  missingJustifications: string[];
   readyForHandover: boolean;
 };
 
-export function summarizeQualityControl(statuses: Record<string, QualityCheckStatus>): QualityControlSummary {
+/** A failed check always blocks handover; every not-applicable result needs a written reason. */
+export function summarizeQualityControl(statuses: Record<string, QualityCheckStatus>, notes: Record<string, string> = {}): QualityControlSummary {
   const values = repairQualityChecks.map(check => ({ check, status: statuses[check.id] ?? 'pending' }));
   const failed = values.filter(item => item.status === 'fail');
   const pending = values.filter(item => item.status === 'pending');
   const criticalFailures = failed.filter(item => item.check.critical).map(item => item.check.id);
+  const missingJustifications = values.filter(item => item.status === 'not-applicable' && (notes[item.check.id] ?? '').trim().length < 8).map(item => item.check.id);
   return {
     total: repairQualityChecks.length,
     completed: values.length - pending.length,
@@ -61,6 +64,7 @@ export function summarizeQualityControl(statuses: Record<string, QualityCheckSta
     notApplicable: values.filter(item => item.status === 'not-applicable').length,
     pending: pending.length,
     criticalFailures,
-    readyForHandover: pending.length === 0 && failed.length === 0,
+    missingJustifications,
+    readyForHandover: pending.length === 0 && failed.length === 0 && missingJustifications.length === 0,
   };
 }

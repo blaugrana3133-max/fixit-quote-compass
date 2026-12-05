@@ -21,4 +21,9 @@ describe("SEO public assets", () => {
     expect(robots).toContain("User-agent: *");
     expect(robots).toContain("Sitemap: https://fixfinder-repair-network.lovable.app/sitemap.xml");
   });
+
+  it("includes the public training page in the sitemap", () => {
+    const sitemap = readPublicFile("sitemap.xml");
+    expect(sitemap).toContain("https://fixfinder-repair-network.lovable.app/formation");
+  });
 });

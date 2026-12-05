@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CATEGORIES, ISSUES } from "./catalog";
 import { getPhotoValidationError, MAX_PHOTO_BYTES, photoExtensionForMime } from "./quote-draft";
 
-export const repairRequestBaseSchema = z.object({
+export const repairRequestSchema = z.object({
   category: z.string().refine((v) => CATEGORIES.some((c) => c.slug === v), "Catégorie invalide"),
   brand: z.string().trim().min(1).max(80),
   model: z.string().trim().min(1, "Indiquez le modèle").max(120),
@@ -16,8 +16,7 @@ export const repairRequestBaseSchema = z.object({
   city: z.string().trim().min(2, "Ville requise").max(100),
   postalCode: z.string().trim().regex(/^\d{5}$/, "Code postal à 5 chiffres"),
   consent: z.literal(true),
-});
-export const repairRequestSchema = repairRequestBaseSchema.superRefine((request, ctx) => {
+}).superRefine((request, ctx) => {
   const paths = request.photoPaths;
   if (new Set(paths).size !== paths.length) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["photoPaths"], message: "Une même photo ne peut pas être envoyée plusieurs fois" });

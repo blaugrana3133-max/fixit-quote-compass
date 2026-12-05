@@ -414,6 +414,61 @@ export type Database = {
         }
         Relationships: []
       }
+      repair_appointments: {
+        Row: {
+          client_id: string
+          created_at: string
+          duration_minutes: number
+          id: string
+          intervention_id: string
+          note: string
+          repairer_id: string
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          intervention_id: string
+          note?: string
+          repairer_id: string
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          intervention_id?: string
+          note?: string
+          repairer_id?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_appointments_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "repair_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_appointments_repairer_id_fkey"
+            columns: ["repairer_id"]
+            isOneToOne: false
+            referencedRelation: "repairer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_diagnostics: {
         Row: {
           created_at: string
@@ -746,6 +801,33 @@ export type Database = {
           },
         ]
       }
+      repairer_appointment_settings: {
+        Row: {
+          repairer_id: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          repairer_id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          repairer_id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repairer_appointment_settings_repairer_id_fkey"
+            columns: ["repairer_id"]
+            isOneToOne: true
+            referencedRelation: "repairer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repairer_notification_preferences: {
         Row: {
           intervention_reminder: boolean
@@ -859,6 +941,39 @@ export type Database = {
           verified?: boolean
         }
         Relationships: []
+      }
+      repairer_weekly_availability: {
+        Row: {
+          enabled: boolean
+          ends_at: string
+          repairer_id: string
+          starts_at: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          ends_at: string
+          repairer_id: string
+          starts_at: string
+          weekday: number
+        }
+        Update: {
+          enabled?: boolean
+          ends_at?: string
+          repairer_id?: string
+          starts_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repairer_weekly_availability_repairer_id_fkey"
+            columns: ["repairer_id"]
+            isOneToOne: false
+            referencedRelation: "repairer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1002,6 +1117,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      repairnow_appointment_dashboard: {
+        Args: { p_intervention?: string; p_user: string }
+        Returns: Json
+      }
       repairnow_client_payment_status: {
         Args: { p_user: string }
         Returns: Json
@@ -1010,6 +1129,10 @@ export type Database = {
       repairnow_list_messages: {
         Args: { p_intervention: string; p_user: string }
         Returns: Json
+      }
+      repairnow_manage_appointment: {
+        Args: { p_action: string; p_appointment: string; p_user: string }
+        Returns: boolean
       }
       repairnow_mark_checkout_paid: {
         Args: { p_quote: string; p_session: string; p_user: string }
@@ -1026,6 +1149,20 @@ export type Database = {
           p_session: string
           p_user: string
         }
+        Returns: boolean
+      }
+      repairnow_request_appointment: {
+        Args: {
+          p_duration: number
+          p_intervention: string
+          p_note?: string
+          p_starts_at: string
+          p_user: string
+        }
+        Returns: string
+      }
+      repairnow_save_appointment_availability: {
+        Args: { p_rows: Json; p_timezone: string; p_user: string }
         Returns: boolean
       }
       repairnow_send_message: {

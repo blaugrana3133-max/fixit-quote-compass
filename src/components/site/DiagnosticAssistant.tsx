@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { Camera, CheckCircle2, LoaderCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n';
 import { generateDiagnostic } from '@/lib/diagnostic.functions';
 import { DIAGNOSTIC_PHOTO_BYTES, DIAGNOSTIC_PHOTO_LIMIT, type Diagnostic } from '@/lib/diagnostic-rules';
+import { buildDiagnosticKnowledgeContext } from '@/lib/repair-knowledge';
 
 type Photo = { url: string; name: string };
 
@@ -67,6 +68,10 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  const knowledgeMatches = useMemo(
+    () => result ? buildDiagnosticKnowledgeContext({ description, maxArticles: 3 }).articles : [],
+    [description, result],
+  );
 
   async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -205,6 +210,76 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
               <p className="whitespace-pre-wrap">{result.diagnosis}</p>
               <p className="mt-2 text-sm font-medium text-primary">{t('ai.review')}</p>
             </div>
+            {result.evidence && (
+              <section className="rounded-md border bg-background p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="font-semibold">{t('ai.evidenceTitle')}</h4>
+                  <span className="text-sm font-semibold tabular-nums">{result.evidence.score}/100</span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={t('ai.evidenceTitle')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={result.evidence.score}>
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${result.evidence.score}%` }} />
+                </div>
+                <p className="mt-2 text-sm">{t(`ai.evidence.${result.evidence.level}`)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t('ai.evidenceDisclaimer')}</p>
+                {result.evidence.missing.length > 0 && (
+                  <p className="mt-2 text-sm text-muted-foreground">{t('ai.evidenceMissing')}: {result.evidence.missing.map(item => t(`ai.evidenceField.${item}`)).join(', ')}</p>
+                )}
+              </section>
+            )}
+            {result.followUpQuestions && result.followUpQuestions.length > 0 && (
+              <section className="rounded-md border bg-background p-3">
+                <h4 className="mb-2 font-semibold">{t('ai.followUpTitle')}</h4>
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                  {result.followUpQuestions.map((question, index) => <li key={`${index}-${question}`}>{question}</li>)}
+                </ol>
+                <p className="mt-2 text-xs text-muted-foreground">{t('ai.followUpDisclaimer')}</p>
+              </section>
+            )}
+            {result.hypotheses && result.hypotheses.length > 0 && (
+              <section className="space-y-3 rounded-md border bg-background p-3">
+                <h4 className="font-semibold">Hypothèses à examiner</h4>
+                <p className="text-xs text-muted-foreground">Classement qualitatif indicatif, pas une probabilité ni une confirmation de panne.</p>
+                <ol className="space-y-3">
+                  {result.hypotheses.map((hypothesis, index) => (
+                    <li key={`${index}-${hypothesis.title}`} className="space-y-1 border-b pb-3 last:border-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium">{index + 1}. {hypothesis.title}</span>
+                        <span className="rounded-full border px-2 py-0.5 text-xs">{hypothesis.plausibility === 'plausible' ? 'Plausible' : hypothesis.plausibility === 'possible' ? 'Possible' : 'Faible'}</span>
+                      </div>
+                      {hypothesis.supportingEvidence.length > 0 && <p className="text-sm"><strong>Éléments compatibles :</strong> {hypothesis.supportingEvidence.join(' · ')}</p>}
+                      {hypothesis.missingEvidence.length > 0 && <p className="text-sm text-muted-foreground"><strong>À confirmer :</strong> {hypothesis.missingEvidence.join(' · ')}</p>}
+                      <p className="text-sm"><strong>Validation prudente :</strong> {hypothesis.validation}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {knowledgeMatches.length > 0 && (
+              <section className="space-y-3 rounded-md border bg-background p-3" aria-labelledby={`knowledge-matches-${interventionId}`}>
+                <div>
+                  <h4 id={`knowledge-matches-${interventionId}`} className="font-semibold">Références métier pertinentes</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Articles rapprochés des symptômes déclarés. Ils orientent les vérifications, mais ne confirment pas la panne et ne remplacent pas la documentation du fabricant.</p>
+                </div>
+                {knowledgeMatches.map(article => (
+                  <details key={article.id} className="rounded-md border p-3">
+                    <summary className="cursor-pointer font-medium">{article.title}</summary>
+                    <p className="mt-2 text-sm">{article.summary}</p>
+                    {article.questions.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Questions à clarifier</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{article.questions.slice(0, 3).map((question, index) => <li key={`${article.id}-q-${index}`}>{question}</li>)}</ul>
+                      </div>
+                    )}
+                    {article.stopConditions.length > 0 && (
+                      <div className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-2">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-destructive">Conditions d’arrêt / sécurité</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{article.stopConditions.slice(0, 3).map((condition, index) => <li key={`${article.id}-s-${index}`}>{condition}</li>)}</ul>
+                      </div>
+                    )}
+                  </details>
+                ))}
+              </section>
+            )}
             {result.checks.length > 0 && (
               <section>
                 <h4 className="mb-2 flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5 text-primary" aria-hidden="true" />{t('ai.checks')}</h4>

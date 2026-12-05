@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { buildTimeEntry, elapsedSeconds, formatDuration, safeTimeEntries, timeEntriesCsv, type ActiveTimeEntry, type TimeEntry } from '@/lib/time-tracking';
+import { useVisibleInterval } from '@/hooks/use-visible-interval';
 
 const STORAGE_KEY = 'repairnow.time-tracking.v1';
 type InterventionOption = { id: string; label: string };
@@ -38,11 +39,7 @@ export function InterventionTimeTracker({ interventions }: { interventions: Inte
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries, active })); } catch { /* Storage may be disabled or full. */ }
   }, [active, entries, ready]);
 
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [active]);
+  useVisibleInterval(() => setNow(Date.now()), active ? 1000 : null);
 
   const labels = useMemo(() => new Map(interventions.map(item => [item.id, item.label])), [interventions]);
   const totalSeconds = entries.reduce((sum, entry) => sum + entry.durationSeconds, 0);
@@ -67,7 +64,7 @@ export function InterventionTimeTracker({ interventions }: { interventions: Inte
     anchor.href = url;
     anchor.download = `repairnow-temps-interventions-${new Date().toISOString().slice(0, 10)}.csv`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function clearEntries() {
     if (window.confirm('Supprimer tous les relevés de temps enregistrés sur cet appareil ?')) setEntries([]);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { preferencesSchema, defaultPreferences, escalationResolution, type DashboardRequest, type EscalationEntry } from './operations-rules';
 import { escalationLevelsSchema } from './security-rules';
+import { recommendRepairers } from './professional-rules';
 
 export const escalationHistory = createServerFn({ method: 'POST' }).handler(async () => {
   const { authorize, actorHash } = await import('./security.server'); const { db } = await authorize('read');
@@ -26,11 +27,23 @@ export const escalationHistory = createServerFn({ method: 'POST' }).handler(asyn
 
 export const requestsDashboard = createServerFn({ method: 'GET' }).handler(async () => {
   const { authorize } = await import('./security.server'); const { db } = await authorize('remove');
-  const r = await db.from('repair_requests').select('id,created_at,status,brand,model,category,city').order('created_at', { ascending: false });
+  const r = await db.from('repair_requests').select('id,created_at,status,brand,model,category,city,issue,postal_code').order('created_at', { ascending: false });
   if (r.error) throw new Error('Demandes indisponibles.');
   const ids = (r.data ?? []).map(x => x.id);
-  const i = ids.length ? await db.from('repair_interventions').select('request_id,status,created_at').in('request_id', ids).order('created_at') : { data: [] as { request_id: string; status: string }[] };
-  return (r.data ?? []).map((x): DashboardRequest => ({ id: x.id, at: x.created_at, status: [...(i.data ?? [])].reverse().find(v => v.request_id === x.id)?.status ?? x.status, brand: x.brand, model: x.model, category: x.category, city: x.city }));
+  const [i, profiles] = await Promise.all([
+    ids.length ? db.from('repair_interventions').select('request_id,repairer_id,status,created_at').in('request_id', ids).order('created_at') : Promise.resolve({ data: [] as { request_id: string; repairer_id: string; status: string; created_at: string }[], error: null }),
+    db.from('repairer_profiles').select('id,company,city,postal_code,specialties').eq('verified', true),
+  ]);
+  if (i.error || profiles.error) throw new Error('Données d’attribution indisponibles.');
+  const activeByRepairer = new Map<string, number>();
+  for (const intervention of i.data ?? []) if (['assigned', 'accepted', 'in_progress'].includes(intervention.status)) activeByRepairer.set(intervention.repairer_id, (activeByRepairer.get(intervention.repairer_id) ?? 0) + 1);
+  const verifiedRepairers = (profiles.data ?? []).map(profile => ({ ...profile, activeInterventions: activeByRepairer.get(profile.id) ?? 0 }));
+  return (r.data ?? []).map((x): DashboardRequest => ({
+    id: x.id, at: x.created_at,
+    status: [...(i.data ?? [])].reverse().find(v => v.request_id === x.id)?.status ?? x.status,
+    brand: x.brand, model: x.model, category: x.category, city: x.city,
+    recommendations: recommendRepairers({ category: x.category, brand: x.brand, model: x.model, issue: x.issue, city: x.city, postal_code: x.postal_code }, verifiedRepairers),
+  }));
 });
 
 export const notificationPreferences = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => preferencesSchema.optional().parse(d)).handler(async ({ data, context }) => {

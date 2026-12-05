@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 const REQUIRED_PRODUCTION_ENV = [
   'APP_URL',
+  'VITE_SITE_URL',
   'SUPABASE_URL',
   'SUPABASE_PUBLISHABLE_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
@@ -54,8 +55,15 @@ export function inspectProject({ root, env = process.env } = {}) {
 
   const sitemap = read(root, 'public/sitemap.xml') ?? '';
   const robots = read(root, 'public/robots.txt') ?? '';
+  const routeTree = read(root, 'src/routeTree.gen.ts') ?? '';
   const locations = [...sitemap.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((match) => match[1]);
+  const sitemapUrlCount = [...sitemap.matchAll(/<url(?:\s|>)/g)].length;
+  if (!/<urlset\b/i.test(sitemap) || !/<\/urlset\s*>/i.test(sitemap) || sitemapUrlCount !== locations.length) {
+    add('error', 'sitemap-xml-structure', 'Le sitemap XML semble incomplet : vérifier urlset et la présence d’un <loc> par URL.');
+  }
   let sitemapOrigin = null;
+  const declaredRoutes = new Set([...routeTree.matchAll(/\bpath:\s*'([^']+)'/g)].map((match) => match[1]));
+  if (!routeTree) add('warning', 'route-tree-missing', 'src/routeTree.gen.ts est absent : impossible de vérifier les routes du sitemap.');
   if (!locations.length) {
     add('error', 'empty-sitemap', 'Le sitemap ne contient aucune URL <loc>.');
   } else {
@@ -72,10 +80,18 @@ export function inspectProject({ root, env = process.env } = {}) {
         if (/\/(?:espace-reparateur|mes-devis|admin|reprendre-devis)(?:\/|$)/i.test(url.pathname)) {
           add('error', 'private-url-indexed', `Une URL privée semble indexée : ${location}`);
         }
+        if (routeTree && !declaredRoutes.has(url.pathname)) {
+          add('error', 'sitemap-route-missing', `Le sitemap référence une route absente de routeTree.gen.ts : ${url.pathname}`);
+        }
       } catch {
         add('error', 'invalid-sitemap-url', `URL invalide dans le sitemap : ${location}`);
       }
     }
+  }
+
+  // A blanket Disallow blocks the whole public site from compliant crawlers.
+  if (/^\s*Disallow:\s*\/\s*(?:#.*)?$/im.test(robots)) {
+    add(production ? 'error' : 'warning', 'robots-blocks-site', 'robots.txt interdit l’exploration de tout le site (Disallow: /).');
   }
 
   const robotsSitemap = robots.match(/^\s*Sitemap:\s*(\S+)\s*$/im)?.[1];
@@ -92,6 +108,7 @@ export function inspectProject({ root, env = process.env } = {}) {
   }
 
   const appUrlValue = env.APP_URL;
+  const publicSiteUrlValue = env.VITE_SITE_URL;
   let appOrigin = null;
   if (!appUrlValue) {
     add(production ? 'error' : 'warning', 'app-url-missing', 'APP_URL doit être configurée avec le domaine public définitif.');
@@ -132,6 +149,25 @@ export function inspectProject({ root, env = process.env } = {}) {
     }
   }
 
+  if (!publicSiteUrlValue) {
+    add(production ? 'error' : 'warning', 'site-url-missing', 'VITE_SITE_URL doit être configurée au build avec le domaine public définitif.');
+  } else {
+    try {
+      const publicSiteUrl = new URL(publicSiteUrlValue);
+      if (publicSiteUrl.protocol !== 'https:' || publicSiteUrl.pathname !== '/' || publicSiteUrl.search || publicSiteUrl.hash) {
+        add('error', 'site-url-invalid', 'VITE_SITE_URL doit être une origine HTTPS seule, sans chemin ni paramètre.');
+      }
+      if (appOrigin && publicSiteUrl.origin !== appOrigin) {
+        add(production ? 'error' : 'warning', 'site-url-mismatch', 'VITE_SITE_URL doit correspondre à APP_URL.');
+      }
+      if (/\.lovable\.(?:app|dev)$/i.test(publicSiteUrl.hostname)) {
+        add(production ? 'error' : 'warning', 'site-preview-domain', 'VITE_SITE_URL utilise encore un domaine de prévisualisation Lovable.');
+      }
+    } catch {
+      add('error', 'site-url-invalid', 'VITE_SITE_URL n’est pas une URL valide.');
+    }
+  }
+
   const sourceFiles = collectFiles(join(root, 'src'));
   for (const file of sourceFiles) {
     const content = readFileSync(file, 'utf8');
@@ -142,7 +178,10 @@ export function inspectProject({ root, env = process.env } = {}) {
 
   for (const path of LEGAL_FILES) {
     const content = read(root, path);
-    if (!content) continue;
+    if (content === null) {
+      add(production ? 'error' : 'warning', 'legal-file-missing', `Page juridique requise absente : ${path}`);
+      continue;
+    }
     if (/Document à compléter|\[à compléter\]|\[contact à compléter\]|\[raison sociale|\[Objet, accès au service/i.test(content)) {
       add(production ? 'error' : 'warning', 'legal-placeholder', `Informations juridiques incomplètes : ${path}`);
     }
@@ -156,7 +195,7 @@ export function inspectProject({ root, env = process.env } = {}) {
   const routeFiles = collectFiles(join(root, 'src/routes'));
   const previewRefs = routeFiles.filter((file) => /fixfinder-repair-network\.lovable\.app/i.test(readFileSync(file, 'utf8')));
   if (previewRefs.length) {
-    add(production ? 'error' : 'warning', 'preview-seo-references', `${previewRefs.length} fichier(s) de routes contiennent encore le domaine de prévisualisation dans leurs métadonnées.`);
+    add(production ? 'error' : 'warning', 'preview-seo-references', `${previewRefs.length} fichier(s) de routes contiennent encore le domaine de prévisualisation en dur ; utiliser siteUrl() depuis src/lib/site-url.ts.`);
   }
 
   const errors = findings.filter((item) => item.level === 'error').length;

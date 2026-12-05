@@ -7,12 +7,13 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/i18n';
 import { matchesSearchQuery } from '@/lib/search';
+import { siteUrl } from "@/lib/site-url";
 const directoryQuery=queryOptions({queryKey:['repairer-directory'],queryFn:()=>directory()});
 
 export const Route = createFileRoute("/trouver-un-reparateur")({
   loader:({context})=>context.queryClient.ensureQueryData(directoryQuery),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/trouver-un-reparateur" }],
+    links: [{ rel: "canonical", href: siteUrl("/trouver-un-reparateur") }],
     scripts: [{
       type: "application/ld+json",
       children: JSON.stringify({
@@ -20,22 +21,22 @@ export const Route = createFileRoute("/trouver-un-reparateur")({
         "@type": "CollectionPage",
         name: "Annuaire de réparateurs — RepairNow",
         description: "Recherchez un professionnel de la réparation par ville, code postal et spécialité.",
-        url: "https://fixfinder-repair-network.lovable.app/trouver-un-reparateur",
+        url: siteUrl("/trouver-un-reparateur"),
         inLanguage: "fr-FR",
         breadcrumb: {
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Accueil", item: "https://fixfinder-repair-network.lovable.app/" },
-            { "@type": "ListItem", position: 2, name: "Trouver un réparateur", item: "https://fixfinder-repair-network.lovable.app/trouver-un-reparateur" },
+            { "@type": "ListItem", position: 1, name: "Accueil", item: siteUrl("/") },
+            { "@type": "ListItem", position: 2, name: "Trouver un réparateur", item: siteUrl("/trouver-un-reparateur") },
           ],
         },
         about: { "@type": "Thing", name: "Services de réparation d'appareils électroniques et électroménagers" },
       }),
     }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
       { title: "Annuaire de réparateurs près de chez vous | RepairNow" },
       { name: "description", content: "Trouvez un réparateur selon votre ville, code postal et spécialité. Consultez les professionnels référencés sur RepairNow et préparez votre demande de devis." },
       { property: "og:title", content: "Annuaire de réparateurs près de chez vous | RepairNow" },

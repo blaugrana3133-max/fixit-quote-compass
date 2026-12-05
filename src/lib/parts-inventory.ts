@@ -1,4 +1,3 @@
-// @ts-nocheck -- imported V84 code, strict typing pending
 export type PartInventoryItem = {
   id: string;
   name: string;

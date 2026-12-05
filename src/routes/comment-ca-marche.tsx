@@ -4,14 +4,15 @@ import { CheckCircle2, ClipboardCheck, Info, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
 import { readStringList, writeStringList } from "@/lib/local-preferences";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/comment-ca-marche")({
   head: () => ({
-    links: [{ rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/comment-ca-marche" }],
+    links: [{ rel: "canonical", href: siteUrl("/comment-ca-marche") }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
       { title: "Comment ça marche — RepairNow" },
       { name: "description", content: "Préparez une demande claire, étudiez les propositions reçues et choisissez librement." },
       { property: "og:title", content: "Comment ça marche — RepairNow" },

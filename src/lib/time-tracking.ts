@@ -55,7 +55,10 @@ export function safeTimeEntries(value: unknown): TimeEntry[] {
 }
 
 export function timeEntriesCsv(entries: TimeEntry[], labels: Map<string, string>): string {
-  const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  // Spreadsheet applications may execute cells beginning with formula markers.
+  // Prefix a single quote after leading control/space characters before CSV quoting.
+  const neutralizeFormula = (value: string) => /^[\u0000-\u0020]*[=+\-@]/.test(value) ? `'${value}` : value;
+  const quote = (value: string) => `"${neutralizeFormula(value).replace(/"/g, '""')}"`;
   const rows = [
     ['Intervention', 'Début', 'Fin', 'Durée (secondes)', 'Note'],
     ...entries.map(entry => [labels.get(entry.interventionId) ?? entry.interventionId, entry.startedAt, entry.endedAt, String(entry.durationSeconds), entry.note]),

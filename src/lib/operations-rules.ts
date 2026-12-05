@@ -5,7 +5,7 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 export const defaultPreferences: Preferences = { new_intervention: true, quote_response: true, intervention_reminder: true };
 export function wantsNotification(p: Preferences | null | undefined, type: typeof notificationTypes[number]) { return (p ?? defaultPreferences)[type]; }
 export const requestStatuses = ['nouvelle','assigned','accepted','declined','in_progress','completed'] as const;
-export type DashboardRequest = { id: string; at: string; status: string; brand: string; model: string; category: string; city: string };
+export type DashboardRequest = { id: string; at: string; status: string; brand: string; model: string; category: string; city: string; recommendations?: import('./professional-rules').RepairerRecommendation[] };
 export const repairerNotificationSchema = z.object({ id: z.string().uuid(), intervention_id: z.string().uuid(), quote_id: z.string().uuid().nullable(), type: z.enum(['new_intervention','quote_accepted','quote_declined','intervention_reminder']), created_at: z.string(), read_at: z.string().nullable() });
 export type RepairerNotification = z.infer<typeof repairerNotificationSchema>;
 export function summarizeRequests(rows: DashboardRequest[], now = Date.now()) {

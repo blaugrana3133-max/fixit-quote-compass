@@ -32,11 +32,20 @@ describe('repair quality control', () => {
     expect(summary.readyForHandover).toBe(false);
   });
 
-  it('allows not-applicable only as an explicit documented status', () => {
+  it('blocks not-applicable items until a written justification is supplied', () => {
     const statuses: Record<string, QualityCheckStatus> = Object.fromEntries(repairQualityChecks.map(check => [check.id, 'pass']));
     statuses['biometrics'] = 'not-applicable';
     const summary = summarizeQualityControl(statuses);
+    expect(summary.missingJustifications).toContain('biometrics');
+    expect(summary.readyForHandover).toBe(false);
+  });
+
+  it('allows not-applicable only with an explicit documented status', () => {
+    const statuses: Record<string, QualityCheckStatus> = Object.fromEntries(repairQualityChecks.map(check => [check.id, 'pass']));
+    statuses['biometrics'] = 'not-applicable';
+    const summary = summarizeQualityControl(statuses, { biometrics: 'Fonction absente du modèle' });
     expect(summary.notApplicable).toBe(1);
+    expect(summary.missingJustifications).toEqual([]);
     expect(summary.readyForHandover).toBe(true);
   });
 });

@@ -25,4 +25,16 @@ describe('time tracking helpers', () => {
     expect(csv).toContain('"Téléphone"');
     expect(csv).toContain('"Écran; ""test"""');
   });
+
+  it('neutralizes spreadsheet formulas in exported labels and notes', () => {
+    const entry = buildTimeEntry({
+      interventionId: 'job-1',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      note: ' =HYPERLINK("https://example.invalid")',
+    }, '2026-01-01T00:00:02.000Z')!;
+    const csv = timeEntriesCsv([entry], new Map([['job-1', '+SUM(1,2)']]));
+    expect(csv).toContain("\"'+SUM(1,2)\"");
+    expect(csv).toContain("\"' =HYPERLINK(\"\"https://example.invalid\"\")\"");
+  });
 });
+

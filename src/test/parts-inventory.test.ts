@@ -1,4 +1,3 @@
-// @ts-nocheck -- imported V84 code, strict typing pending
 import { describe, expect, it } from 'vitest';
 import { adjustPartQuantity, inventoryStorageKey, inventoryToCsv, lowStockItems, parseInventory, upsertPart, validatePartInput } from '@/lib/parts-inventory';
 

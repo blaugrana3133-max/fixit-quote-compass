@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const lib = readFileSync('src/lib/repair-analysis.ts', 'utf8');
+const assistant = readFileSync('src/components/site/ExpertRepairAssistant.tsx', 'utf8');
+test('V108 fournit un calculateur de loi d’Ohm pédagogique', () => { assert.match(lib, /calculateOhmsLaw/); assert.match(lib, /powerW/); assert.match(lib, /au moins deux valeurs/); });
+test('V108 refuse les valeurs négatives ou non finies', () => { assert.match(lib, /Number\.isFinite/); assert.match(lib, /value >= 0/); });
+test('V108 inclut un triage de sécurité explicite', () => { for (const key of ['liquid','swollenBattery','smokeOrBurningSmell','unusualHeat','damagedHighVoltageEquipment']) assert.ok(lib.includes(key)); });
+test('V108 distingue les hypothèses des pannes confirmées', () => { assert.match(lib, /Hypothèses à vérifier \(non confirmées\)/); });
+test('V108 garde le rappel de sécurité électrique', () => { assert.match(lib, /circuit secteur/); assert.match(lib, /professionnel qualifié/); });
+test('V108 conserve l’assistant expert et la fiche de prédiagnostic V107', () => { assert.match(assistant, /ExpertRepairAssistant/); assert.match(assistant, /repairnow-prediagnostic\.txt/); });

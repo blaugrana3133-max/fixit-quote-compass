@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const component = readFileSync('src/components/site/ExpertRepairAssistant.tsx', 'utf8');
+const route = readFileSync('src/routes/formation.tsx', 'utf8');
+test('V107 ajoute l’assistant expert à la page Formation', () => { assert.match(route, /import\("@\/components\/site\/ExpertRepairAssistant"\)/); assert.match(route, /<ExpertRepairAssistant\s*\/>/); });
+test('V107 couvre les sept domaines de connaissances définis', () => { for (const id of ['phone-charge','phone-display','computer-boot','computer-heat','tv-image','console-video','mobility-battery','mobility-motor']) assert.ok(component.includes(`id:'${id}'`)); });
+test('V107 permet la recherche et la sélection de fiches', () => { assert.match(component, /useMemo/); assert.match(component, /expert-search/); assert.match(component, /filtered\.map/); });
+test('V107 permet de préparer une fiche avec symptômes, observations et pièce', () => { for (const phrase of ['expert-symptoms','expert-observations','expert-compatibility','Référence fabricant']) assert.ok(component.includes(phrase)); });
+test('V107 exporte une fiche texte et permet la copie', () => { assert.match(component, /navigator\.clipboard\.writeText/); assert.match(component, /repairnow-prediagnostic\.txt/); });
+test('V107 ne prétend pas analyser automatiquement les photos ou valider la compatibilité', () => { assert.match(component, /ni envoyé ni analysé automatiquement/); assert.match(component, /ne vérifie pas automatiquement la compatibilité/); });
+test('V107 conserve les avertissements de sécurité et les limites', () => { assert.match(component, /professionnel/); assert.match(component, /données personnelles sensibles/); assert.match(component, /base constructeur en direct/); });

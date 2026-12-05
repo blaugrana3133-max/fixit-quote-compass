@@ -46,6 +46,8 @@ export type GuidedDiagnosticInput = {
   errorCode: string;
   details: string;
   connectionType?: string;
+  usageImpact?: string;
+  frequency?: string;
 };
 
 export function buildGuidedDiagnosticSummary(input: GuidedDiagnosticInput): string {
@@ -54,6 +56,8 @@ export function buildGuidedDiagnosticSummary(input: GuidedDiagnosticInput): stri
     `Symptômes : ${input.symptoms.length ? input.symptoms.join(', ') : 'Non précisés'}.`,
     `Depuis : ${input.since}.`,
     `Contexte : ${input.context || 'Non précisé'}.`,
+    input.usageImpact ? `Impact sur l’utilisation : ${input.usageImpact}.` : '',
+    input.frequency ? `Fréquence : ${input.frequency}.` : '',
     input.connectionType ? `Connexion concernée : ${input.connectionType}.` : '',
     `Vérifications déjà effectuées : ${input.actions.length ? input.actions.join(', ') : 'Non précisées'}.`,
     input.observation.trim() ? `Observation complémentaire : ${input.observation.trim()}` : '',

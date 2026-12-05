@@ -1,7 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { BookOpen, ClipboardList, ShieldCheck, Gauge, Users, Clock3, ReceiptText, ChartNoAxesCombined } from "lucide-react";
 import { PageShell } from "@/components/site/PageShell";
-import { RepairKnowledgeBase } from "@/components/site/RepairKnowledgeBase";
+// Heavy training tools are split into independent chunks and mounted only
+// after the visitor explicitly opens the corresponding panel.
+const RepairKnowledgeBase = lazy(() => import("@/components/site/RepairKnowledgeBase").then(module => ({ default: module.RepairKnowledgeBase })));
+const ScientificFoundations = lazy(() => import("@/components/site/ScientificFoundations").then(module => ({ default: module.ScientificFoundations })));
+const RepairAcademy = lazy(() => import("@/components/site/RepairAcademy").then(module => ({ default: module.RepairAcademy })));
+const InteractiveElectronicsLab = lazy(() => import("@/components/site/InteractiveElectronicsLab").then(module => ({ default: module.InteractiveElectronicsLab })));
+const DeviceDiagnosticSimulator = lazy(() => import("@/components/site/DeviceDiagnosticSimulator").then(module => ({ default: module.DeviceDiagnosticSimulator })));
+const ExpertRepairAssistant = lazy(() => import("@/components/site/ExpertRepairAssistant").then(module => ({ default: module.ExpertRepairAssistant })));
+
+function DeferredToolPanel({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby={`${id}-title`}>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0"><h2 id={`${id}-title`} className="text-xl font-semibold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div>
+      <button type="button" className="shrink-0 rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted" aria-expanded={open} aria-controls={`${id}-content`} onClick={() => setOpen(value => !value)}>{open ? "Masquer l’outil" : "Ouvrir l’outil"}</button>
+    </div>
+    {open && <div id={`${id}-content`} className="border-t pt-4"><Suspense fallback={<p className="text-sm text-muted-foreground" role="status">Chargement du module…</p>}>{children}</Suspense></div>}
+  </section>;
+}
+import { siteUrl } from "@/lib/site-url";
 
 const pillars = [
   { icon: Users, title: "Clients et dossiers", text: "Centralisez les demandes, les échanges, les devis et l’historique des interventions dans les espaces client et réparateur existants.", href: "/connexion", action: "Accéder aux espaces" },
@@ -13,17 +33,28 @@ const pillars = [
 ];
 
 export const Route = createFileRoute("/formation")({
-  head: () => ({ meta: [
-    { title: "Formation et outils professionnels — RepairNow" },
-    { name: "description", content: "Parcours de formation, exercices, cas pratiques et outils de qualité pour les professionnels de la réparation." },
-    { name: "robots", content: "index, follow" },
-  ]}),
+  head: () => ({
+    links: [{ rel: "canonical", href: siteUrl("/formation") }],
+    meta: [
+      { title: "Formation et outils professionnels — RepairNow" },
+      { name: "description", content: "Parcours de formation, exercices, cas pratiques et outils de qualité pour les professionnels de la réparation." },
+      { name: "robots", content: "index, follow" },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: "Formation et outils professionnels — RepairNow" },
+      { property: "og:description", content: "Parcours de formation, exercices, cas pratiques et outils de qualité pour les professionnels de la réparation." },
+      { property: "og:url", content: siteUrl("/formation") },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
+      { property: "og:image:alt", content: "Logo RepairNow" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
+    ],
+  }),
   component: TrainingPage,
 });
 
 function TrainingPage() {
   return <PageShell eyebrow="RepairNow · Espace compétences" title="Formation et pilotage professionnel" intro="Progressez du diagnostic méthodique aux contrôles experts, puis retrouvez les outils de gestion, de sécurité et de suivi de l’activité.">
-    <main className="container mx-auto max-w-6xl space-y-10 px-4 py-10">
+    <div className="container mx-auto max-w-6xl space-y-10 px-4 py-10">
       <div className="flex flex-wrap gap-3">
           <Link to="/connexion" className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Accéder à mon espace</Link>
           <Link to="/reparations" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium">Voir les catégories</Link>
@@ -48,11 +79,16 @@ function TrainingPage() {
         </ol>
       </section>
 
-      <RepairKnowledgeBase locale="fr" />
+      <DeferredToolPanel id="fondamentaux-scientifiques" title="Fondamentaux scientifiques" description="Notions scientifiques et techniques pour consolider les bases."><ScientificFoundations /></DeferredToolPanel>
+      <DeferredToolPanel id="academie-repairnow" title="RepairNow Academy — parcours de compétences" description="32 leçons, 24 questions et 8 études de cas, du diagnostic à la restitution client."><RepairAcademy /></DeferredToolPanel>
+      <DeferredToolPanel id="laboratoire-electronique" title="Laboratoire électronique interactif" description="Simulations pédagogiques de circuits et de grandeurs électriques."><InteractiveElectronicsLab /></DeferredToolPanel>
+      <DeferredToolPanel id="simulateur-diagnostic" title="Simulateur de diagnostic multi-appareils" description="Entraînez-vous à raisonner sur des scénarios de panne et leurs limites."><DeviceDiagnosticSimulator /></DeferredToolPanel>
+      <DeferredToolPanel id="assistant-reparation" title="Assistant expert de réparation" description="Outils d’aide au diagnostic et à la préparation des contrôles."><ExpertRepairAssistant /></DeferredToolPanel>
+      <DeferredToolPanel id="base-connaissances" title="Centre de connaissances réparation" description="Fiches techniques, contrôles, sécurité, compatibilité et références documentaires."><RepairKnowledgeBase locale="fr" /></DeferredToolPanel>
       <section className="rounded-xl border border-dashed p-5">
         <div className="flex items-center gap-2"><ChartNoAxesCombined className="size-5 text-primary"/><h2 className="font-semibold">Transparence des données</h2></div>
         <p className="mt-2 text-sm text-muted-foreground">Les statistiques de l’espace professionnel sont calculées depuis les dossiers accessibles au compte connecté. La recherche et le chronomètre s’appuient sur les interventions réelles visibles par le réparateur. Les relevés de temps sont conservés dans le navigateur et exportables, mais ne sont pas synchronisés, ne constituent pas une preuve opposable et ne sont pas ajoutés aux factures. Les sauvegardes automatiques et la facturation réglementaire restent à configurer et à valider avec les services de production.</p>
       </section>
-    </main>
+    </div>
   </PageShell>;
 }

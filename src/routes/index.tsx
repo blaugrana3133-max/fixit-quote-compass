@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, ClipboardList, MessageSquare, ShieldCheck, Smartphone, Wrench, Laptop, Gamepad2, Tv, WashingMachine, Bike } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     links: [
-      { rel: "canonical", href: "https://fixfinder-repair-network.lovable.app/" },
+      { rel: "canonical", href: siteUrl("/") },
       { rel: "preload", as: "image", href: "/repairnow-logo.webp", fetchPriority: "high" },
     ],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
@@ -13,15 +14,15 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Un problème avec votre appareil ? Demandez un premier diagnostic à distance et trouvez une solution adaptée. Demande gratuite et sans engagement." },
       { property: "og:title", content: "RepairNow — Votre réparation commence à distance" },
       { property: "og:description", content: "Décrivez votre panne en ligne pour être orienté vers une solution adaptée, à distance lorsque cela est possible." },
-      { property: "og:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange sur fond noir" },
-      { name: "twitter:image", content: "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" },
+      { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
     ],
     scripts: [{ type: "application/ld+json", children: JSON.stringify({
       "@context": "https://schema.org",
       "@graph": [
-        { "@type": "WebSite", "name": "RepairNow", "url": "https://fixfinder-repair-network.lovable.app/", "inLanguage": "fr-FR", "publisher": { "@id": "https://fixfinder-repair-network.lovable.app/#organization" } },
-        { "@type": "Organization", "@id": "https://fixfinder-repair-network.lovable.app/#organization", "name": "RepairNow", "url": "https://fixfinder-repair-network.lovable.app/", "slogan": "Don’t replace, repair.", "logo": { "@type": "ImageObject", "url": "https://fixfinder-repair-network.lovable.app/repairnow-logo.webp" } },
+        { "@type": "WebSite", "name": "RepairNow", "url": siteUrl("/"), "inLanguage": "fr-FR", "publisher": { "@id": siteUrl("/#organization") } },
+        { "@type": "Organization", "@id": siteUrl("/#organization"), "name": "RepairNow", "url": siteUrl("/"), "slogan": "Don’t replace, repair.", "logo": { "@type": "ImageObject", "url": siteUrl("/repairnow-logo.webp") } },
         { "@type": "FAQPage", "mainEntity": [
           { "@type": "Question", "name": "La demande de devis est-elle payante ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. La demande de devis sur RepairNow est gratuite et sans engagement. Les réparateurs définissent leurs propres tarifs." } },
           { "@type": "Question", "name": "Dois-je connaître précisément la panne ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. Décrivez simplement les symptômes observés, ce qui s'est passé et depuis quand. Le diagnostic définitif peut nécessiter l'examen de l'appareil." } },
