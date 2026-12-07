@@ -65,7 +65,7 @@ describe("applyHttpSecurityHeaders", () => {
     }
   });
 
-  it("preserves the status text and response headers", () => {
+  it("preserves the status text and response headers", async () => {
     const response = new Response("maintenance", {
       status: 503,
       statusText: "Service Unavailable",

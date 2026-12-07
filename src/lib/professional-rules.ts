@@ -182,7 +182,7 @@ export function recommendRepairers(request: RepairRequestForMatching, repairers:
       reasons.push(`${active} intervention(s) active(s) — indicateur de charge, pas une disponibilité confirmée`);
       if (completionRate !== null && declinedRate !== null) reasons.push(`Historique : ${Math.round(completionRate * 100)} % terminées, ${Math.round(declinedRate * 100)} % refusées sur ${historySample} dossier(s)`);
       else reasons.push('Historique opérationnel insuffisant pour évaluer la fiabilité');
-      const level = score >= 65 && matched.length > 0 ? 'strong' : score >= 35 && matched.length > 0 ? 'partial' : 'weak';
+      const level: RepairerRecommendation['level'] = score >= 65 && matched.length > 0 ? 'strong' : score >= 35 && matched.length > 0 ? 'partial' : 'weak';
       return { repairerId: repairer.id, company: repairer.company, city: repairer.city, score, level, reasons, activeInterventions: active, completionRate, declinedRate, historySample, hasSpecialtyMatch: matched.length > 0 };
     })
     .filter(candidate => candidate.hasSpecialtyMatch)

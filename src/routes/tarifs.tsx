@@ -8,7 +8,6 @@ import { breadcrumbJsonLd } from "@/lib/seo-structured-data";
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/tarifs") }],
-    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'Tarifs', path: '/tarifs' }])) }],
     meta: [
       { title: "Tarifs et devis de réparation — RepairNow" },
       { name: "description", content: "La demande de devis RepairNow est gratuite et sans engagement. Découvrez comment les tarifs de réparation sont présentés avant de décider." },
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/tarifs")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: siteUrl("/repairnow-logo.webp") },
     ],
-    scripts: [{
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'Tarifs', path: '/tarifs' }])) }, {
       type: "application/ld+json",
       children: JSON.stringify({
         "@context": "https://schema.org",

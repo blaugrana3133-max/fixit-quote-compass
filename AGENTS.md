@@ -46,3 +46,4 @@ use the editor.
 - Request dashboard indicators and CSV exports use the same filtered rows, so downloaded totals match the visible activity.
 - Shared public information pages use dictionary keys and one unframed layout, so French and English content stay aligned.
 - Professional activity summaries use only the verified repairer's assigned request DTOs and assignment dates, so exports cannot expose other workshops' activity.
+- tsconfig keeps `strict` but disables noUncheckedIndexedAccess, noPropertyAccessFromIndexSignature and exactOptionalPropertyTypes — imported owner code is written without them; real type errors are still caught.

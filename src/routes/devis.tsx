@@ -198,7 +198,7 @@ function QuotePage() {
     if (step === 3 && !issue) e.issue = "Choisissez une panne";
     if (step === 4 && description.trim().length < 10) e.description = "Décrivez le problème (10 caractères min.)";
     if (step === 5) {
-      const r = repairRequestSchema.pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
+      const r = repairRequestSchema.innerType().pick({ fullName: true, email: true, phone: true, city: true, postalCode: true }).safeParse(contact);
       if (!r.success) r.error.issues.forEach((i) => { const k = i.path[0] as keyof Errors; if (!e[k]) e[k] = i.message; });
     }
     setErrors(e);

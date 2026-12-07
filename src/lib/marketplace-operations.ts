@@ -1,4 +1,4 @@
-export type MarketplaceIntervention = { id: string; repairer_id: string; status: string; created_at: string };
+export type MarketplaceIntervention = { id: string; request_id: string; repairer_id: string; status: string; created_at: string };
 export type MarketplaceHistory = { intervention_id: string; status: string; created_at: string };
 export type MarketplaceProfile = { id: string; company: string };
 export type MarketplaceQuote = { id: string; intervention_id: string; amount_cents: number };

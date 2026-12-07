@@ -40,7 +40,7 @@ export function buildConversationAlerts(
         : senderId
           ? 'Client et partenaire'
           : 'Interlocuteur à identifier';
-    const level = ageHours >= 72 ? 'critical' : ageHours >= 48 ? 'urgent' : 'warning';
+    const level: ConversationAlert['level'] = ageHours >= 72 ? 'critical' : ageHours >= 48 ? 'urgent' : 'warning';
     return [{ interventionId: conversation.interventionId, level, ageHours, waitingFor, lastActivityAt, status: conversation.status }];
   }).sort((a, b) => b.ageHours - a.ageHours);
 }

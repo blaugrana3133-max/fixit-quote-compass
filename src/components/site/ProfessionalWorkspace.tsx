@@ -45,13 +45,13 @@ const AppointmentPlanner = lazy(() => import('./AppointmentPlanner').then(module
 type LazyModuleBoundaryProps = { moduleName: string; children: ReactNode };
 
 class LazyModuleBoundary extends Component<LazyModuleBoundaryProps, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     reportLovableError(error, {
       boundary: 'professional_lazy_module',
       module: this.props.moduleName,
@@ -59,7 +59,7 @@ class LazyModuleBoundary extends Component<LazyModuleBoundaryProps, { failed: bo
     });
   }
 
-  render() {
+  override render() {
     if (this.state.failed) {
       return <div role="alert" className="rounded-lg border border-destructive/30 p-4 text-sm">
         <p className="font-medium">Le module « {this.props.moduleName} » n’a pas pu être chargé.</p>
@@ -169,6 +169,7 @@ export function ProfessionalWorkspace({client=false}:{client?:boolean}){
     completed: clientRequestViews.filter(({ progress }) => progress.status === 'completed').length,
   }), [clientRequestViews]);
   const clientActiveInterventions = useMemo(() => data.clientInterventions.filter(intervention => ['assigned', 'accepted', 'in_progress'].includes(intervention.status)).length, [data.clientInterventions]);
+  const clientQuoteSummary = useMemo(() => summarizeClientQuotes(quotes, data.payments.filter(payment => quoteIds.has(payment.quote_id))), [quotes, data.payments, quoteIds]);
   const clientDashboardAction = clientQuoteSummary.paymentDue > 0
     ? { title: 'Un paiement est à finaliser', detail: `${clientQuoteSummary.paymentDue} devis accepté(s) attend(ent) le paiement.`, href: '#client-quotes', label: 'Voir les paiements' }
     : clientQuoteSummary.awaitingResponse > 0
@@ -183,7 +184,6 @@ export function ProfessionalWorkspace({client=false}:{client?:boolean}){
     const request = requestsById.get(intervention.request_id);
     return { status: intervention.status, created_at: intervention.created_at, category: request?.category, brand: request?.brand, model: request?.model };
   })), [data.interventions, requestsById]);
-  const clientQuoteSummary = useMemo(() => summarizeClientQuotes(quotes, data.payments.filter(payment => quoteIds.has(payment.quote_id))), [quotes, data.payments, quoteIds]);
   function exportActivity() {
     const quoteByIntervention = new Map(quotes.map(quote => [quote.intervention_id, quote]));
     const paymentByQuote = new Map(data.payments.map(payment => [payment.quote_id, payment]));

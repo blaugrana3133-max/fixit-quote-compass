@@ -86,7 +86,7 @@ export const sendAdminConversationMessage = createServerFn({ method: 'POST' })
     if (access.role !== 'admin') throw new Error('Envoi réservé à l’administration RepairNow.');
     const db = supabaseAdmin as unknown as { from: (table: string) => AdminDbQuery };
     const intervention = await db.from('repair_interventions').select('id,status').eq('id', data.interventionId).maybeSingle();
-    if (intervention.error || !intervention.data || !['assigned', 'accepted', 'in_progress'].includes(intervention.data.status)) {
+    if (intervention.error || !intervention.data || !['assigned', 'accepted', 'in_progress'].includes((intervention.data as { status: string }).status)) {
       throw new Error('Cette conversation est clôturée ou indisponible.');
     }
     const inserted = await db.from('repair_messages').insert({
@@ -94,6 +94,6 @@ export const sendAdminConversationMessage = createServerFn({ method: 'POST' })
       sender_id: access.userId,
       body: data.body,
     }).select('id').maybeSingle();
-    if (inserted.error || !inserted.data?.id) throw new Error('Message non envoyé. Réessayez.');
+    if (inserted.error || !(inserted.data as { id?: string } | null)?.id) throw new Error('Message non envoyé. Réessayez.');
     return { ok: true as const };
   });
