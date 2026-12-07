@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDiagnose, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage, getDiagnosticSafetyWarnings, assessDiagnosticEvidence, buildDiagnosticFollowUpQuestions } from '@/lib/diagnostic-rules';
+import { canDiagnose, diagnosticInputSchema, diagnosticSchema, validDiagnosticImage, getDiagnosticSafetyWarnings, assessDiagnosticSafety, assessDiagnosticEvidence, buildDiagnosticFollowUpQuestions } from '@/lib/diagnostic-rules';
 
 describe('diagnostic access and inputs', () => {
   const profile = { id: 'owner', verified: true };
@@ -28,6 +28,15 @@ describe('diagnostic access and inputs', () => {
     expect(getDiagnosticSafetyWarnings('Écran fissuré sans autre symptôme')).toEqual([]);
   });
 
+
+  it('classifies safety signals independently of the AI and ignores common negations', () => {
+    expect(assessDiagnosticSafety('La batterie semble gonflée').level).toBe('stop');
+    expect(assessDiagnosticSafety('Odeur de brûlé et fumée').flags).toContain('smoke_or_fire');
+    expect(assessDiagnosticSafety('Appareil mouillé après infiltration').level).toBe('caution');
+    expect(assessDiagnosticSafety('Étincelles près du câble secteur').flags).toContain('electrical_hazard');
+    expect(assessDiagnosticSafety('Pas de fumée, batterie non gonflée').level).toBe('routine');
+    expect(assessDiagnosticSafety('Aucune surchauffe constatée').level).toBe('routine');
+  });
 
   it('measures evidence completeness without presenting it as diagnostic confidence', () => {
     const sparse = assessDiagnosticEvidence({ description: 'Ne démarre plus', photoCount: 0 });

@@ -5,7 +5,7 @@ import { Bell, Check, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { markAllRepairerNotificationsRead, markRepairerNotificationRead } from '@/lib/operations.functions';
-import type { RepairerNotification } from '@/lib/operations-rules';
+import { dedupeRepairerNotifications, type RepairerNotification } from '@/lib/operations-rules';
 
 export function NotificationCenter({ notifications }: { notifications: RepairerNotification[] }) {
   const { t, locale } = useI18n();
@@ -15,8 +15,9 @@ export function NotificationCenter({ notifications }: { notifications: RepairerN
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const unread = notifications.filter(notification => !notification.read_at).length;
-  const rows = unreadOnly ? notifications.filter(notification => !notification.read_at) : notifications;
+  const visibleNotifications = dedupeRepairerNotifications(notifications);
+  const unread = visibleNotifications.filter(notification => !notification.read_at).length;
+  const rows = unreadOnly ? visibleNotifications.filter(notification => !notification.read_at) : visibleNotifications;
 
   async function readAll() {
     if (!unread || busy) return;

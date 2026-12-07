@@ -2,6 +2,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { isValidPaidQuoteCheckoutSession } from './stripe-checkout-rules';
 
 type RpcClient = {
   rpc(name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: { message: string } | null }>;
@@ -59,7 +60,10 @@ export const createQuoteCheckout = createServerFn({ method: 'POST' })
     const quote = await context.supabase.from('repair_quotes')
       .select('id,amount_cents,description,status,intervention_id')
       .eq('id', data.quoteId).maybeSingle();
-    if (quote.error || !quote.data || quote.data.status !== 'accepted') throw new Error('Ce devis ne peut pas être réglé.');
+    if (quote.error || !quote.data || quote.data.status !== 'accepted' ||
+        !Number.isSafeInteger(quote.data.amount_cents) || quote.data.amount_cents <= 0) {
+      throw new Error('Ce devis ne peut pas être réglé.');
+    }
     const intervention = await context.supabase.from('repair_interventions')
       .select('id,client_id').eq('id', quote.data.intervention_id).maybeSingle();
     if (intervention.error || intervention.data?.client_id !== context.userId) throw new Error('Paiement non autorisé.');
@@ -104,12 +108,20 @@ export const verifyQuoteCheckout = createServerFn({ method: 'POST' })
       headers: { Authorization: `Bearer ${secret}` },
     });
     const session = await response.json() as {
-      id?: string; payment_status?: string; metadata?: { user_id?: string; quote_id?: string };
+      id?: string; payment_status?: string; amount_total?: number | null; currency?: string | null;
+      client_reference_id?: string | null; metadata?: { user_id?: string; quote_id?: string };
     };
-    if (!response.ok || session.id !== data.sessionId || session.payment_status !== 'paid' ||
-        session.metadata?.user_id !== context.userId || !session.metadata.quote_id) {
-      return { paid: false };
-    }
+    if (!response.ok || !session.metadata?.quote_id) return { paid: false };
+    const quote = await context.supabase.from('repair_quotes')
+      .select('id,amount_cents,status,intervention_id')
+      .eq('id', session.metadata.quote_id).maybeSingle();
+    if (quote.error || !quote.data || quote.data.status !== 'accepted') return { paid: false };
+    const intervention = await context.supabase.from('repair_interventions')
+      .select('id,client_id').eq('id', quote.data.intervention_id).maybeSingle();
+    if (intervention.error || intervention.data?.client_id !== context.userId ||
+        !isValidPaidQuoteCheckoutSession(session, {
+          sessionId: data.sessionId, userId: context.userId, quoteId: quote.data.id, amountCents: quote.data.amount_cents,
+        })) return { paid: false };
     const marked = await adminRpc('repairnow_mark_checkout_paid', {
       p_user: context.userId, p_quote: session.metadata.quote_id, p_session: data.sessionId,
     });

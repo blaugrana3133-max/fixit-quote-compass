@@ -25,3 +25,11 @@ Les outils de diagnostic assisté et de communication d'intervention sont désor
 Objectif : réduire le JavaScript nécessaire au chargement initial des espaces client/réparateur et reporter le téléchargement de ces fonctionnalités jusqu'à leur utilisation. Le rendu fonctionnel et les appels métier restent inchangés ; aucun code Stripe ou Supabase n'a été modifié.
 
 La réduction exacte du bundle et le gain de chargement doivent être confirmés par le build et Lighthouse sur la préproduction Lovable. Aucun gain chiffré n'est revendiqué sans ces mesures.
+
+## Passe V116 — suspension des rafraîchissements en arrière-plan
+
+Le chronomètre d'intervention et le tableau SLA utilisent maintenant `useVisibleInterval`. Les intervalles sont arrêtés lorsque le document devient invisible et redémarrés au retour, avec recalcul immédiat depuis les horodatages absolus. Cela évite les rendus périodiques inutiles dans les onglets inactifs sans fausser le temps écoulé.
+
+L'export CSV du chronomètre neutralise aussi les valeurs qui pourraient être interprétées comme des formules dans un tableur et conserve l'URL Blob pendant un court délai après le clic de téléchargement.
+
+Les gains CPU/batterie et les métriques Web Vitals doivent être mesurés dans un navigateur sur la préproduction. Aucun gain chiffré n'est déclaré dans cette version.

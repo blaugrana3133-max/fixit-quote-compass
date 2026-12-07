@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const root=new URL('../',import.meta.url);const read=p=>readFile(new URL(p,root),'utf8');
+const rules=await read('src/lib/executive-dashboard.ts');const view=await read('src/components/site/ExecutiveCockpit.tsx');const route=await read('src/routes/_authenticated/admin-professionnels.tsx');const pkg=JSON.parse(await read('package.json'));
+test('V148 counts only unique confirmed payments linked to known quotes',()=>{assert.match(rules,/p\.status === 'paid'/);assert.match(rules,/paidByQuote\.has\(p\.quote_id\)/);assert.match(rules,/quoteIds\.has\(p\.quote_id\)/);});
+test('V148 separates collected revenue from accepted unpaid quote pipeline',()=>{assert.match(rules,/unpaidAcceptedQuotes/);assert.match(view,/pas un chiffre encaissé/);});
+test('V148 computes a baseline from the three previous complete calendar months',()=>{assert.match(rules,/current\.getMonth\(\)-3\+i/);assert.match(rules,/forecastMonthlyCents/);assert.match(view,/pas une prévision garantie/);});
+test('V148 attributes paid volume to the partner through quote and intervention links',()=>{assert.match(rules,/quoteMap\.get\(payment\.quoteId\)/);assert.match(rules,/interventionMap\.get\(quote\.intervention_id\)/);});
+test('V148 integrates the executive cockpit in existing professional administration',()=>{assert.match(route,/ExecutiveCockpit/);assert.match(view,/Cockpit de direction RepairNow/);});
+test('V148 does not add schema migrations or trigger Stripe transfers',()=>{assert.doesNotMatch(rules,/supabase|\.insert\(|\.update\(|stripe/i);assert.match(view,/Aucun calcul ne déclenche de paiement/);});
+test('V148 has a dedicated regression test script',()=>{assert.match(pkg.scripts['test:v148'],/scripts\/v148\.test\.mjs/);});

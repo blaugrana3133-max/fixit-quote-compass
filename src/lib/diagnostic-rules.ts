@@ -22,6 +22,18 @@ export const diagnosticSchema = z.object({
     missing: z.array(z.enum(['device_category', 'brand', 'exact_model', 'initial_issue', 'context', 'photos'])).max(6),
   }).optional(),
   followUpQuestions: z.array(z.string().min(1).max(300)).max(5).optional(),
+  safety: z.object({
+    level: z.enum(['routine', 'caution', 'stop']),
+    flags: z.array(z.enum(['battery_damage', 'smoke_or_fire', 'liquid_ingress', 'overheating', 'electrical_hazard'])).max(5),
+    instructions: z.array(z.string().min(1).max(400)).max(5),
+  }).optional(),
+  deviceReference: z.object({
+    category: z.string().max(80).nullable(),
+    brand: z.string().max(80).nullable(),
+    model: z.string().max(120).nullable(),
+    status: z.enum(['complete', 'incomplete']),
+    modelSpecificProcedureVerified: z.literal(false),
+  }).optional(),
   hypotheses: z.array(z.object({
     title: z.string().min(1).max(160),
     plausibility: z.enum(['weak', 'possible', 'plausible']),
@@ -156,3 +168,59 @@ export type DiagnosticReview = z.infer<typeof diagnosticReviewSchema>;
 export type DiagnosticRecord = { id: string; at: string; description: string; photoCount: number; result: Diagnostic; review: Omit<DiagnosticReview, 'id'> | null; reviewedAt: string | null };
 // A review must give one verdict per proposed check.
 export function validReview(result: Diagnostic, review: Pick<DiagnosticReview, 'checks'>) { return review.checks.length === result.checks.length; }
+
+
+export type DiagnosticSafety = {
+  level: 'routine' | 'caution' | 'stop';
+  flags: Array<'battery_damage' | 'smoke_or_fire' | 'liquid_ingress' | 'overheating' | 'electrical_hazard'>;
+  instructions: string[];
+};
+
+/**
+ * Deterministic safety triage. It flags reported hazards; it does not infer a
+ * confirmed fault. Negated statements such as "pas de fumée" are ignored.
+ */
+export function assessDiagnosticSafety(text: string): DiagnosticSafety {
+  const normalized = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hasSignal = (pattern: RegExp) => {
+    for (const match of normalized.matchAll(new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`))) {
+      const before = normalized.slice(Math.max(0, (match.index ?? 0) - 32), match.index ?? 0);
+      const sentencePrefix = before.slice(Math.max(before.lastIndexOf(','), before.lastIndexOf('.'), before.lastIndexOf(';')) + 1);
+      const negatedInMatch = /\b(?:non|pas|not)\b/.test(match[0]);
+      const negatedBefore = /(?:\bpas\s+de|\baucun(?:e)?|\bsans|\bnon|\bn'est\s+pas|\bnest\s+pas|\bne\s+(?:semble|presente|montre)\s+pas|\bnot|\bno|\bnever)\s+(?:de\s+)?$/.test(sentencePrefix);
+      if (!negatedInMatch && !negatedBefore) return true;
+    }
+    return false;
+  };
+  const flags: DiagnosticSafety['flags'] = [];
+  const instructions: string[] = [];
+
+  if (hasSignal(/batterie.{0,28}(?:gonfl|deform)|(?:gonfl|deform).{0,28}batter|swollen battery|battery.{0,20}swollen/)) {
+    flags.push('battery_damage');
+    instructions.push("Arrêter l'utilisation et la charge. Ne pas comprimer, percer, plier, chauffer ni tenter de retirer la batterie ; appliquer la procédure de sécurité de l'atelier.");
+  }
+  if (hasSignal(/fumee|smoke|flamme|flames?|incendie|fire|odeur.{0,16}(?:brule|brulee)|burning smell|sifflement.{0,16}(?:batterie|appareil)|hissing/)) {
+    flags.push('smoke_or_fire');
+    instructions.push("Interrompre immédiatement les essais et la charge, s'éloigner de l'appareil et appliquer les consignes d'urgence locales et la procédure de sécurité de l'atelier.");
+  }
+  if (hasSignal(/liquide|eau|humide|mouille|infiltration|liquid ingress|water damage|wet device/)) {
+    flags.push('liquid_ingress');
+    instructions.push("Ne pas connecter ni recharger l'appareil. Ne pas utiliser de chaleur ; le faire évaluer selon la procédure fabricant/atelier avant tout nouvel essai.");
+  }
+  if (hasSignal(/surchauff|tres chaud|temperature anormale|chauffe au repos|overheat|abnormal heat|very hot/)) {
+    flags.push('overheating');
+    instructions.push("Interrompre l'utilisation et la charge si la chaleur est inhabituelle. Laisser refroidir à distance de matériaux combustibles et faire évaluer avant reprise.");
+  }
+  if (hasSignal(/etincelle|arc electrique|choc electrique|decharge electrique|fil denude|conducteur expose|bare wire|electric shock|electrical arcing/)) {
+    flags.push('electrical_hazard');
+    instructions.push("Ne pas toucher les conducteurs ni poursuivre les essais sous tension. Isoler l'alimentation uniquement si cela peut être fait sans danger et confier l'évaluation à une personne qualifiée.");
+  }
+
+  const uniqueFlags = [...new Set(flags)];
+  const uniqueInstructions = [...new Set(instructions)];
+  return {
+    level: uniqueFlags.some(flag => ['battery_damage', 'smoke_or_fire', 'electrical_hazard'].includes(flag)) ? 'stop' : uniqueFlags.length ? 'caution' : 'routine',
+    flags: uniqueFlags,
+    instructions: uniqueInstructions,
+  };
+}

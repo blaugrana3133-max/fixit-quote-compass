@@ -4,6 +4,8 @@ export type CustomerFeedback = {
   rating: number;
   comment: string;
   createdAt: string;
+  /** Optional partner attribution; older local reviews remain valid. */
+  repairerId?: string;
 };
 
 export const CUSTOMER_FEEDBACK_STORAGE_KEY = 'repairnow:customer-feedback:v1';
@@ -25,7 +27,8 @@ export function isCustomerFeedback(item: unknown): item is CustomerFeedback {
     typeof row.device === 'string' && row.device.trim().length > 0 && row.device.length <= 160 &&
     typeof row.rating === 'number' && Number.isInteger(row.rating) && row.rating >= 1 && row.rating <= 5 &&
     typeof row.comment === 'string' && row.comment.length <= FEEDBACK_COMMENT_MAX_LENGTH &&
-    isValidTimestamp(row.createdAt);
+    isValidTimestamp(row.createdAt) &&
+    (row.repairerId === undefined || (typeof row.repairerId === 'string' && row.repairerId.length <= 128));
 }
 
 export function parseCustomerFeedback(raw: string | null): CustomerFeedback[] {

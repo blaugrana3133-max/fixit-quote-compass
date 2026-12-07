@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { profileSchema, quoteSchema, interventionStatuses } from './professional-rules';
 import { repairerNotificationSchema } from './operations-rules';
+import { isValidPaidQuoteCheckoutSession } from './stripe-checkout-rules';
 
 export const directory = createServerFn({method:'GET'}).handler(async()=>{
   const { createClient }=await import('@supabase/supabase-js');
@@ -31,12 +32,18 @@ export const professionalWorkspace=createServerFn({method:'GET'}).middleware([re
   const pending=z.array(z.object({quote_id:z.string().uuid(),session_id:z.string()})).parse(pendingResult.data??[]);
   const stripeSecret=process.env['STRIPE_SECRET_KEY'];
   if(stripeSecret&&pending.length){
+    const pendingQuotes=await context.supabase.from('repair_quotes')
+      .select('id,amount_cents,status,intervention_id').in('id',pending.map(payment=>payment.quote_id));
+    const quoteById=new Map((pendingQuotes.data??[]).map(quote=>[quote.id,quote]));
+    const clientInterventionIds=new Set(clientInterventions.map(intervention=>intervention.id));
     await Promise.all(pending.map(async payment=>{
       try{
+        const quote=quoteById.get(payment.quote_id);
+        if(!quote||quote.status!=='accepted'||!clientInterventionIds.has(quote.intervention_id))return;
         const response=await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(payment.session_id)}`,{headers:{Authorization:`Bearer ${stripeSecret}`}});
         if(!response.ok)return;
-        const session=await response.json() as {payment_status?:string;metadata?:{user_id?:string;quote_id?:string}};
-        if(session.payment_status==='paid'&&session.metadata?.user_id===context.userId&&session.metadata?.quote_id===payment.quote_id){
+        const session=await response.json() as {id?:string;payment_status?:string;amount_total?:number|null;currency?:string|null;client_reference_id?:string|null;metadata?:{user_id?:string;quote_id?:string}};
+        if(isValidPaidQuoteCheckoutSession(session,{sessionId:payment.session_id,userId:context.userId,quoteId:payment.quote_id,amountCents:quote.amount_cents})){
           await rpcDb.rpc('repairnow_mark_checkout_paid',{p_user:context.userId,p_quote:payment.quote_id,p_session:payment.session_id});
         }
       }catch{ /* A temporary Stripe outage must not block access to the customer portal. */ }
@@ -68,8 +75,14 @@ export const activateInitialAdmin=createServerFn({method:'POST'}).middleware([re
 });
 export const professionalAdministration=createServerFn({method:'GET'}).handler(async()=>{
   const {authorize}=await import('./security.server');const {db}=await authorize('remove');
-  const profiles=await db.from('repairer_profiles').select('*').order('company');const requests=await db.from('repair_requests').select('id,created_at,brand,model,city,user_id').order('created_at',{ascending:false}).limit(100);
-  if(profiles.error||requests.error)throw new Error('Administration indisponible.');return {profiles:profiles.data??[],requests:requests.data??[]};
+  const profiles=await db.from('repairer_profiles').select('id,company,city,postal_code,phone,email,specialties,description,verified').order('company');
+  const requests=await db.from('repair_requests').select('id,created_at,brand,model,city,user_id').order('created_at',{ascending:false}).limit(5000);
+  const quotes=await db.from('repair_quotes').select('id,intervention_id,amount_cents,description,status,created_at').order('created_at',{ascending:false}).limit(2000);
+  const interventions=await db.from('repair_interventions').select('id,request_id,repairer_id,status,created_at').order('created_at',{ascending:false}).limit(5000);
+  const payments=await db.from('repair_payments').select('id,quote_id,amount_cents,status,paid_at,created_at').eq('status','paid').order('paid_at',{ascending:false}).limit(5000);
+  const history=await db.from('repair_intervention_history').select('intervention_id,status,created_at').order('created_at',{ascending:true}).limit(20000);
+  if(profiles.error||requests.error||quotes.error||interventions.error||payments.error||history.error)throw new Error('Administration indisponible.');
+  return {profiles:profiles.data??[],requests:requests.data??[],quotes:quotes.data??[],interventions:interventions.data??[],payments:payments.data??[],history:history.data??[]};
 });
 export const manageProfessional=createServerFn({method:'POST'}).inputValidator((d:unknown)=>z.object({id:z.string().uuid(),verified:z.boolean()}).parse(d)).handler(async({data})=>{
   const {authorize}=await import('./security.server');const {db,actor,role}=await authorize('remove');

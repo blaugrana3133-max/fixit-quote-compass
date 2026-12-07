@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 
-test('le module fournisseurs et rentabilité est relié à l’espace professionnel vérifié', () => {
+test('le calcul de rentabilité des réparations n’est plus présenté comme un indicateur de l’exploitant de la plateforme', () => {
   const workspace = read('src/components/site/ProfessionalWorkspace.tsx');
-  assert.match(workspace, /const SuppliersProfitability = lazy/);
-  assert.match(workspace, /data\.profile\?\.verified&&<DeferredWorkspacePanel title=\"Rentabilité fournisseurs\"><SuppliersProfitability/);
+  const admin = read('src/routes/_authenticated/admin-professionnels.tsx');
+  assert.doesNotMatch(workspace, /SuppliersProfitability|Rentabilité fournisseurs/);
+  assert.match(admin, /PlatformEconomics/);
 });
 
 test('les fiches fournisseurs et coûts sont isolés par compte et sauvegardables', () => {

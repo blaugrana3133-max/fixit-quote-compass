@@ -140,9 +140,9 @@ export function summarizeClientQuotes(
 }
 
 
-export type RepairerForMatching = { id: string; company: string; city: string; postal_code: string; specialties: string[]; activeInterventions: number };
+export type RepairerForMatching = { id: string; company: string; city: string; postal_code: string; specialties: string[]; activeInterventions: number; totalInterventions?: number; completedInterventions?: number; declinedInterventions?: number };
 export type RepairRequestForMatching = { category: string; brand: string; model: string; issue: string; city: string; postal_code: string };
-export type RepairerRecommendation = { repairerId: string; company: string; city: string; score: number; level: 'strong' | 'partial' | 'weak'; reasons: string[]; activeInterventions: number };
+export type RepairerRecommendation = { repairerId: string; company: string; city: string; score: number; level: 'strong' | 'partial' | 'weak'; reasons: string[]; activeInterventions: number; completionRate: number | null; declinedRate: number | null; historySample: number };
 
 function matchingText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -166,16 +166,24 @@ export function recommendRepairers(request: RepairRequestForMatching, repairers:
       const locationScore = sameCity ? 25 : samePostalSector ? 20 : sameDepartment ? 12 : 0;
       const active = Math.max(0, Number.isFinite(repairer.activeInterventions) ? Math.floor(repairer.activeInterventions) : 0);
       const loadPenalty = Math.min(15, active * 3);
-      const score = Math.max(0, Math.min(100, specialtyScore + locationScore + 15 - loadPenalty));
+      const historySample = Math.max(0, Math.floor(repairer.totalInterventions ?? 0));
+      const completed = Math.max(0, Math.min(historySample, Math.floor(repairer.completedInterventions ?? 0)));
+      const declined = Math.max(0, Math.min(historySample, Math.floor(repairer.declinedInterventions ?? 0)));
+      const completionRate = historySample >= 3 ? completed / historySample : null;
+      const declinedRate = historySample >= 3 ? declined / historySample : null;
+      const reliabilityAdjustment = completionRate !== null && declinedRate !== null ? Math.round((completionRate - declinedRate) * 7) : 0;
+      const score = Math.max(0, Math.min(100, specialtyScore + locationScore + 15 - loadPenalty + reliabilityAdjustment));
       const reasons: string[] = [];
       if (matched.length) reasons.push(`Spécialité correspondante : ${matched.join(', ')}`);
       if (sameCity) reasons.push('Même ville que le client');
       else if (samePostalSector) reasons.push('Même secteur de code postal (3 premiers chiffres)');
       else if (sameDepartment) reasons.push('Même département (2 premiers chiffres du code postal)');
       else reasons.push('Localisation différente ou non rapprochée');
-      reasons.push(`${active} intervention(s) active(s)`);
+      reasons.push(`${active} intervention(s) active(s) — indicateur de charge, pas une disponibilité confirmée`);
+      if (completionRate !== null && declinedRate !== null) reasons.push(`Historique : ${Math.round(completionRate * 100)} % terminées, ${Math.round(declinedRate * 100)} % refusées sur ${historySample} dossier(s)`);
+      else reasons.push('Historique opérationnel insuffisant pour évaluer la fiabilité');
       const level = score >= 65 && matched.length > 0 ? 'strong' : score >= 35 && matched.length > 0 ? 'partial' : 'weak';
-      return { repairerId: repairer.id, company: repairer.company, city: repairer.city, score, level, reasons, activeInterventions: active, hasSpecialtyMatch: matched.length > 0 };
+      return { repairerId: repairer.id, company: repairer.company, city: repairer.city, score, level, reasons, activeInterventions: active, completionRate, declinedRate, historySample, hasSpecialtyMatch: matched.length > 0 };
     })
     .filter(candidate => candidate.hasSpecialtyMatch)
     .map(({ hasSpecialtyMatch: _hasSpecialtyMatch, ...candidate }) => candidate)

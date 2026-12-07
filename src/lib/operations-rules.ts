@@ -5,9 +5,56 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 export const defaultPreferences: Preferences = { new_intervention: true, quote_response: true, intervention_reminder: true };
 export function wantsNotification(p: Preferences | null | undefined, type: typeof notificationTypes[number]) { return (p ?? defaultPreferences)[type]; }
 export const requestStatuses = ['nouvelle','assigned','accepted','declined','in_progress','completed'] as const;
-export type DashboardRequest = { id: string; at: string; status: string; brand: string; model: string; category: string; city: string; recommendations?: import('./professional-rules').RepairerRecommendation[] };
+export type DashboardRequest = { id: string; at: string; status: string; brand: string; model: string; category: string; city: string; recommendations?: import('./professional-rules').RepairerRecommendation[]; intervention?: import('./follow-up-rules').FollowUpRequest['intervention'] };
+export type DashboardCompletedAssignment = { request_id: string; repairer_id: string; status: 'completed' };
+export type DashboardPartnerProfile = { id: string; company: string };
 export const repairerNotificationSchema = z.object({ id: z.string().uuid(), intervention_id: z.string().uuid(), quote_id: z.string().uuid().nullable(), type: z.enum(['new_intervention','quote_accepted','quote_declined','intervention_reminder']), created_at: z.string(), read_at: z.string().nullable() });
 export type RepairerNotification = z.infer<typeof repairerNotificationSchema>;
+
+/**
+ * Collapse only near-identical deliveries for the same event. Repeated reminders
+ * or later status changes remain visible; an unread copy wins over a read copy.
+ */
+export function dedupeRepairerNotifications(
+  notifications: RepairerNotification[],
+  windowMs = 60_000,
+): RepairerNotification[] {
+  const ordered = [...notifications].sort((a, b) => {
+    const atA = Date.parse(a.created_at);
+    const atB = Date.parse(b.created_at);
+    if (!Number.isFinite(atA) || !Number.isFinite(atB)) return 0;
+    return atB - atA;
+  });
+  const kept: RepairerNotification[] = [];
+  const timestamps = new Map<string, number[]>();
+
+  for (const notification of ordered) {
+    const at = Date.parse(notification.created_at);
+    if (!Number.isFinite(at)) {
+      kept.push(notification);
+      continue;
+    }
+    const identity = `${notification.type}:${notification.intervention_id}:${notification.quote_id ?? 'no-quote'}`;
+    const prior = timestamps.get(identity) ?? [];
+    const duplicateIndex = prior.findIndex(value => Math.abs(value - at) <= windowMs);
+    if (duplicateIndex === -1) {
+      prior.push(at);
+      timestamps.set(identity, prior);
+      kept.push(notification);
+      continue;
+    }
+
+    const existingIndex = kept.findIndex(item => {
+      if (item.type !== notification.type || item.intervention_id !== notification.intervention_id || item.quote_id !== notification.quote_id) return false;
+      const existingAt = Date.parse(item.created_at);
+      return Number.isFinite(existingAt) && Math.abs(existingAt - at) <= windowMs;
+    });
+    if (existingIndex !== -1 && kept[existingIndex].read_at && !notification.read_at) {
+      kept[existingIndex] = notification;
+    }
+  }
+  return kept.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
 export function summarizeRequests(rows: DashboardRequest[], now = Date.now()) {
   const byStatus = Object.fromEntries(requestStatuses.map(status => [status, 0])) as Record<typeof requestStatuses[number], number>;
   const periods = { total: rows.length, day: 0, week: 0, month: 0 };

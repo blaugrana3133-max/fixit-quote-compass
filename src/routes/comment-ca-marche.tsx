@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
 import { readStringList, writeStringList } from "@/lib/local-preferences";
 import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/seo-structured-data";
 
 export const Route = createFileRoute("/comment-ca-marche")({
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/comment-ca-marche") }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'Comment ça marche', path: '/comment-ca-marche' }])) }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },

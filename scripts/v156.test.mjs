@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from '/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js';
+const source=fs.readFileSync(new URL('../src/lib/quality-review-management.ts',import.meta.url),'utf8');
+const js=ts.transpile(source,{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022});
+const sandbox={exports:{},Date,Math,JSON,Number,String,Array};vm.runInNewContext(js,sandbox);const api=sandbox.exports;
+const input={interventionId:'int-1',requestId:'req-1',partnerId:'p-1',partnerName:'Atelier partenaire',device:'ACME X · Pau'};const now='2026-12-05T12:00:00.000Z';
+function make(){return api.createQualityReview(input,now,'qc-1');}
+test('opens a review linked to intervention, request and partner',()=>{const r=make();assert.equal(r.interventionId,'int-1');assert.equal(r.checks.thermal,'pending');assert.equal(r.events.length,1);});
+test('requires complete linked identifiers',()=>{assert.throws(()=>api.createQualityReview({...input,partnerId:''},now),/obligatoires/);});
+test('prevents duplicate review for same intervention',()=>{const r=make();const s=api.addQualityReview(api.emptyQualityReviewStore(),r);assert.equal(api.addQualityReview(s,{...r,id:'other'}).reviews.length,1);});
+test('requires before and after evidence and all checks before ready',()=>{const r=make();assert.equal(api.assessQualityReview(r).ready,false);const checks=Object.fromEntries(Object.keys(r.checks).map(k=>[k,'pass']));const ready={...r,beforeEvidence:'Référence preuve avant',afterEvidence:'Référence preuve après',checks};assert.equal(api.assessQualityReview(ready).ready,true);});
+test('any failed check blocks readiness, including non-critical checks',()=>{const r=make();const checks=Object.fromEntries(Object.keys(r.checks).map(k=>[k,'pass']));checks.cameras='fail';assert.equal(api.assessQualityReview({...r,beforeEvidence:'preuve avant',afterEvidence:'preuve après',checks}).ready,false);});
+test('cannot approve incomplete reviews, including via imported status',()=>{const s=api.addQualityReview(api.emptyQualityReviewStore(),make());assert.equal(api.updateQualityReview(s,'qc-1',{status:'approved'}).reviews[0].status,'draft');const raw=JSON.stringify({version:1,reviews:[{...make(),status:'approved'}]});assert.equal(api.parseQualityReviewStore(raw).reviews[0].status,'under_review');});
+test('updates status and keeps a timestamped event',()=>{const s=api.addQualityReview(api.emptyQualityReviewStore(),make());const next=api.updateQualityReview(s,'qc-1',{status:'correction_requested'},'2026-12-06T12:00:00.000Z');assert.equal(next.reviews[0].status,'correction_requested');assert.equal(next.reviews[0].events.length,2);});
+test('sanitizes invalid imported data and round-trips valid data',()=>{const s=api.addQualityReview(api.emptyQualityReviewStore(),make());const raw=api.exportQualityReviewStore(s);assert.equal(api.parseQualityReviewStore(raw).reviews.length,1);assert.equal(api.parseQualityReviewStore('{broken').reviews.length,0);assert.equal(api.parseQualityReviewStore(JSON.stringify({version:1,reviews:[{id:'bad'}]})).reviews.length,0);});
+test('caps oversized payloads and restores missing checklist entries safely',()=>{const r=make();const p=api.parseQualityReviewStore(JSON.stringify({version:1,reviews:[{...r,checks:{thermal:'pass'}}]}));assert.equal(p.reviews[0].checks.thermal,'pass');assert.equal(p.reviews[0].checks['initial-symptom'],'pending');assert.equal(api.parseQualityReviewStore('x'.repeat(1_000_001)).reviews.length,0);});
+test('admin route mounts quality center without database or Stripe changes',()=>{const route=fs.readFileSync(new URL('../src/routes/_authenticated/admin-professionnels.tsx',import.meta.url),'utf8');const component=fs.readFileSync(new URL('../src/components/site/RemoteRepairQualityCenter.tsx',import.meta.url),'utf8');assert.match(route,/<RemoteRepairQualityCenter/);assert.match(component,/localStorage/);assert.match(component,/aucun statut d’intervention n’est modifié/i);assert.doesNotMatch(source,/supabase|\.from\(/i);});

@@ -105,7 +105,7 @@ export function markPurchaseOrderReceived(orders: PurchaseOrder[], id: string, n
   return next;
 }
 
-export function applyReceivedOrderToStock(parts: PartInventoryItem[], order: PurchaseOrder[], now = new Date().toISOString()): PartInventoryItem[] {
+export function applyReceivedOrderToStock(parts: PartInventoryItem[], order: PurchaseOrder, now = new Date().toISOString()): PartInventoryItem[] {
   if (order.status !== 'received') throw new Error('La commande doit être marquée reçue avant l’entrée en stock.');
   const part = parts.find(item => item.id === order.partId);
   if (!part) throw new Error('Pièce introuvable dans le stock.');
@@ -135,4 +135,90 @@ export function receivePurchaseOrder(
   const received = nextOrders.find(item => item.id === id);
   if (!received) throw new Error('Commande introuvable.');
   return { parts: applyReceivedOrderToStock(parts, received, now), orders: nextOrders };
+}
+
+export type SupplierOffer = {
+  id: string;
+  partId: string;
+  supplier: string;
+  unitPriceCents: number;
+  shippingCents: number;
+  leadTimeDays: number;
+  minimumOrderQuantity: number;
+  quoteDate: string;
+  sourceUrl: string | null;
+  createdAt: string;
+};
+
+export type ComparedSupplierOffer = SupplierOffer & {
+  estimatedTotalCents: number;
+  effectiveUnitPriceCents: number;
+  comparisonQuantity: number;
+  freshness: 'current' | 'stale' | 'future' | 'unknown';
+};
+
+export function parseSupplierOffers(raw: string | null): SupplierOffer[] {
+  try {
+    const value: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is SupplierOffer => {
+      if (!item || typeof item !== 'object') return false;
+      const offer = item as Record<string, unknown>;
+      const urlValid = offer.sourceUrl === null || (typeof offer.sourceUrl === 'string' && (() => { try { return ['http:', 'https:'].includes(new URL(offer.sourceUrl).protocol); } catch { return false; } })());
+      return validId(offer.id) && validId(offer.partId) && typeof offer.supplier === 'string' && offer.supplier.trim().length > 0
+        && Number.isSafeInteger(offer.unitPriceCents) && Number(offer.unitPriceCents) >= 0
+        && Number.isSafeInteger(offer.shippingCents) && Number(offer.shippingCents) >= 0
+        && Number.isInteger(offer.leadTimeDays) && Number(offer.leadTimeDays) >= 0 && Number(offer.leadTimeDays) <= 3650
+        && Number.isInteger(offer.minimumOrderQuantity) && Number(offer.minimumOrderQuantity) >= 1
+        && typeof offer.quoteDate === 'string' && typeof offer.createdAt === 'string' && urlValid;
+    }).slice(0, 5000);
+  } catch { return []; }
+}
+
+export function createSupplierOffer(
+  offers: SupplierOffer[],
+  input: Omit<SupplierOffer, 'id' | 'createdAt'>,
+  now = new Date().toISOString(),
+  id = `offer-${Date.now()}`,
+): SupplierOffer[] {
+  if (!validId(input.partId)) throw new Error('Pièce invalide pour cette offre.');
+  if (!input.supplier.trim() || input.supplier.trim().length > 120) throw new Error('Le fournisseur est obligatoire (120 caractères maximum).');
+  if (!Number.isSafeInteger(input.unitPriceCents) || input.unitPriceCents < 0 || input.unitPriceCents > 100_000_000) throw new Error('Le prix unitaire est invalide.');
+  if (!Number.isSafeInteger(input.shippingCents) || input.shippingCents < 0 || input.shippingCents > 100_000_000) throw new Error('Les frais de livraison sont invalides.');
+  if (!Number.isInteger(input.leadTimeDays) || input.leadTimeDays < 0 || input.leadTimeDays > 3650) throw new Error('Le délai doit être compris entre 0 et 3650 jours.');
+  if (!Number.isInteger(input.minimumOrderQuantity) || input.minimumOrderQuantity < 1 || input.minimumOrderQuantity > 1_000_000) throw new Error('La quantité minimale de commande est invalide.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.quoteDate) || Number.isNaN(Date.parse(`${input.quoteDate}T00:00:00Z`)) || new Date(`${input.quoteDate}T00:00:00Z`).toISOString().slice(0, 10) !== input.quoteDate) throw new Error('La date du tarif est invalide.');
+  let sourceUrl: string | null = null;
+  if (input.sourceUrl?.trim()) {
+    try { const url = new URL(input.sourceUrl.trim()); if (!['http:', 'https:'].includes(url.protocol)) throw new Error(); sourceUrl = url.toString(); }
+    catch { throw new Error('Le lien fournisseur doit être une URL HTTP ou HTTPS valide.'); }
+  }
+  const offer: SupplierOffer = { ...input, supplier: input.supplier.trim(), sourceUrl, id, createdAt: now };
+  return [offer, ...offers.filter(item => item.id !== id)].slice(0, 5000);
+}
+
+export function compareSupplierOffers(
+  offers: SupplierOffer[], partId: string, quantity = 1, now = new Date(),
+): ComparedSupplierOffer[] {
+  if (!Number.isInteger(quantity) || quantity < 1) return [];
+  return offers.filter(offer => offer.partId === partId)
+    .map(offer => {
+      const comparisonQuantity = Math.max(quantity, offer.minimumOrderQuantity);
+      const quoteTime = Date.parse(`${offer.quoteDate}T00:00:00Z`);
+      const ageDays = Math.floor((now.getTime() - quoteTime) / 86_400_000);
+      const freshness: ComparedSupplierOffer['freshness'] = !Number.isFinite(quoteTime) ? 'unknown' : ageDays < 0 ? 'future' : ageDays > 90 ? 'stale' : 'current';
+      const estimatedTotalCents = offer.unitPriceCents * comparisonQuantity + offer.shippingCents;
+      return { ...offer, estimatedTotalCents, comparisonQuantity, effectiveUnitPriceCents: Math.ceil(estimatedTotalCents / comparisonQuantity), freshness };
+    })
+    .sort((a, b) => Number(a.freshness !== 'current') - Number(b.freshness !== 'current') || a.estimatedTotalCents - b.estimatedTotalCents || a.leadTimeDays - b.leadTimeDays);
+}
+
+export function suggestReorderQuantity(
+  part: PartInventoryItem, reservations: PartReservation[], orders: PurchaseOrder[], targetMultiplier = 2,
+): { available: number; onOrder: number; suggested: number; reorder: boolean } {
+  const available = availableQuantity(part, reservations);
+  const onOrder = orders.filter(order => order.partId === part.id && order.status === 'ordered').reduce((sum, order) => sum + order.quantity, 0);
+  const target = Math.min(1_000_000, Math.max(part.minimum, part.minimum * targetMultiplier));
+  const suggested = Math.max(0, target - available - onOrder);
+  return { available, onOrder, suggested, reorder: available <= part.minimum && suggested > 0 };
 }

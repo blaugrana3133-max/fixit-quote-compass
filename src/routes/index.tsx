@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, ClipboardList, MessageSquare, ShieldCheck, Smartphone, Wrench, Laptop, Gamepad2, Tv, WashingMachine, Bike } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteUrl } from "@/lib/site-url";
+import { repairPlatformServiceJsonLd } from "@/lib/seo-structured-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/")({
       "@graph": [
         { "@type": "WebSite", "name": "RepairNow", "url": siteUrl("/"), "inLanguage": "fr-FR", "publisher": { "@id": siteUrl("/#organization") } },
         { "@type": "Organization", "@id": siteUrl("/#organization"), "name": "RepairNow", "url": siteUrl("/"), "slogan": "Don’t replace, repair.", "logo": { "@type": "ImageObject", "url": siteUrl("/repairnow-logo.webp") } },
+        repairPlatformServiceJsonLd(),
         { "@type": "FAQPage", "mainEntity": [
           { "@type": "Question", "name": "La demande de devis est-elle payante ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. La demande de devis sur RepairNow est gratuite et sans engagement. Les réparateurs définissent leurs propres tarifs." } },
           { "@type": "Question", "name": "Dois-je connaître précisément la panne ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. Décrivez simplement les symptômes observés, ce qui s'est passé et depuis quand. Le diagnostic définitif peut nécessiter l'examen de l'appareil." } },

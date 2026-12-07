@@ -255,3 +255,280 @@ La V40 enrichit le diagnostic guidé avec des conseils de prudence selon les sym
 - `node scripts/preflight.mjs` : 0 erreur bloquante, 7 points de préproduction à traiter.
 - Les dépendances applicatives ne sont pas présentes dans l'archive extraite (`node_modules` absent). Le build Vite, TypeScript, ESLint et la suite Vitest complète n'ont donc pas été exécutés et ne sont pas certifiés dans cette passe.
 - Aucun gain chiffré n'est revendiqué : le poids réel des chunks et les Core Web Vitals doivent être mesurés après build puis sur préproduction.
+
+## Passe V86 — diagnostic enrichi par le centre de connaissances
+
+- Le diagnostic IA sélectionne des articles pertinents à partir du problème et de la description, avec classement pondéré et limite de contexte.
+- Les articles de sécurité batterie, liquide et température sont priorisés lorsqu'un signal est présent.
+- Des alertes de sécurité déterministes complètent le résultat IA avant affichage et sauvegarde.
+- L'effort de raisonnement passe à moyen et le budget de sortie est augmenté ; cela peut augmenter le coût ou la latence du diagnostic selon le fournisseur.
+- Les règles d'accès des réparateurs, la validation Zod, les limites d'images, le contrôle de tentative et les permissions de l'historique restent en place.
+- Aucun changement Supabase, migration, Stripe, secret ou déploiement n'a été effectué.
+
+
+## V87 — Complétude du dossier de diagnostic
+- Ajout d'un score déterministe de complétude des informations, distinct de la confiance diagnostique.
+- Ajout de l'affichage du score et des champs manquants dans l'assistant IA, en français et en anglais.
+- Compatibilité maintenue avec les résultats historiques grâce au champ facultatif `evidence`.
+- Tests statiques dédiés ajoutés (`npm run test:v87`).
+
+## V88 — Questions techniques de suivi
+
+Le moteur propose désormais jusqu'à cinq questions de clarification déterministes, calculées côté serveur à partir du symptôme et des champs manquants. Elles aident le réparateur à compléter le dossier sans présenter une hypothèse comme un diagnostic confirmé. Le champ est facultatif pour préserver les diagnostics historiques. Aucun schéma Supabase, aucune règle RLS et aucun secret ne sont modifiés.
+
+## V89 — Contrôle qualité avant restitution
+- Les statuts « non applicable » exigent une justification écrite d'au moins 8 caractères.
+- Tous les échecs empêchent l'état « prêt pour restitution » ; les échecs critiques sont identifiés séparément.
+- Export JSON local du contrôle, sans transmission ni persistance serveur.
+- Aucun changement Supabase.
+
+## V90 — audit de fiabilité des compatibilités
+
+- Hiérarchie de fiabilité des sources ajoutée sans présenter les catalogues indépendants ou fournisseurs comme des preuves constructeur.
+- Dates invalides/futures bloquées ; preuves âgées de plus de 12 mois signalées pour nouvelle vérification.
+- URL HTTPS avec identifiants intégrés et hôtes locaux refusées.
+- Les recoupements non effectués et détails absents sont exposés dans l'interface et l'export JSON v2.
+- Aucun changement Supabase, migration, authentification ou paiement.
+- Tests statiques V90 et tests unitaires du registre ajoutés ; build complet à exécuter dans un environnement avec dépendances installées.
+
+## V91 — 2026-12-04
+
+Amélioration du parcours client des devis : états explicites, dates invalides traitées comme expirées, indicateurs client et jointure paiement/devis par identifiant. Aucun changement Supabase. Vérifications détaillées dans le compte-rendu V91 ; build complet et suite Vitest complète non exécutés.
+
+## V92 — Présélection des réparateurs
+
+- Le tableau de bord administratif propose une courte liste de profils réparateurs vérifiés pour chaque demande, à partir des spécialités déclarées, de la ville ou du département et du nombre d'interventions actives.
+- Les candidats sans correspondance de spécialité ne sont pas proposés.
+- Le score et ses facteurs sont affichés comme aide indicative, sans prétendre mesurer une distance ou une disponibilité réelle.
+- Aucune attribution automatique n'est exécutée ; décision et vérification humaine restent obligatoires.
+- La sélection des profils n'expose pas leurs coordonnées personnelles dans ce tableau.
+- Aucun schéma, migration, règle RLS, authentification ou paiement Supabase modifié.
+- Vérifications V92 : tests statiques Node dédiés et régressions V84 à V91 ; build complet et Vitest non exécutés (dépendances absentes).
+
+## V93 — Suivi opérationnel des délais
+- Ajout d'un tableau de bord professionnel calculant le temps passé dans chaque statut actif, les alertes au-delà de seuils internes indicatifs et une moyenne de durée de clôture lorsque les événements historiques sont complets.
+- Les seuils de 24 h (attribuée), 48 h (acceptée) et 72 h (en cours) sont des repères internes, pas des SLA contractuels.
+- Les relances ouvrent un brouillon e-mail ; aucun envoi automatique n'est réalisé.
+- Les données sont calculées depuis les historiques déjà chargés, sans stockage ni mutation serveur.
+- Les dates invalides/futures sont exclues des calculs.
+- Aucun changement Supabase, migration, RLS, authentification, Stripe ou secret.
+- Tests statiques V93 et tests unitaires ciblés ajoutés. Build complet et suite Vitest complète à exécuter dans un environnement avec dépendances installées.
+
+## V94 — Fiabilité et confidentialité des avis
+- Validation renforcée des avis conservés localement, déduplication par demande et contrôle de l'horodatage.
+- Avertissement et blocage de l'envoi si le commentaire contient une adresse e-mail, un numéro de téléphone ou une adresse postale détectable.
+- Indices de thèmes récurrents par mots-clés masqués sous trois avis et deux mentions ; ces indices ne sont pas présentés comme des constats vérifiés.
+- Mention explicite de la portée locale : les avis ne sont pas transmis aux réparateurs, publiés ou synchronisés. Pas de réputation professionnelle partagée.
+- Aucun changement de schéma, migration, RLS, authentification, paiement ou secret. Tests V94 dédiés ajoutés ; build complet à exécuter avec les dépendances installées.
+
+## V95 — Fidélisation et estimation de rentabilité
+- Indicateur des clients récurrents basé sur l'adresse e-mail partagée entre plusieurs demandes ; il ne certifie pas l'identité.
+- Feuille locale de coûts de pièces et de main-d'œuvre pour chaque devis accepté, avec calcul de marge brute estimée uniquement lorsque les deux coûts sont renseignés.
+- Charges, taxes et frais de paiement explicitement exclus du calcul. Les coûts restent dans le navigateur et ne sont ni synchronisés ni envoyés au serveur.
+- Aucun changement Supabase, migration, RLS, authentification, Stripe ou secret. Tests statiques V95 ajoutés ; build complet à exécuter avec les dépendances installées.
+
+## V96 — Stock réservé et commandes fournisseurs
+- Extension de l'inventaire existant : stock physique, quantité disponible après réservations, réservations rattachées à une référence d'intervention et libération manuelle.
+- Ajout d'un suivi local des commandes fournisseurs (en attente, reçue, annulée). La réception d'une commande en attente incrémente le stock ; les commandes déjà traitées sont refusées par le moteur.
+- Les mouvements et éditions de stock ne peuvent pas réduire le stock physique sous le total réservé ; export JSON complet des stocks, réservations et commandes.
+- Validation des quantités, du fournisseur et de la date prévisionnelle ; les dates calendaires impossibles sont rejetées.
+- Limite : données conservées dans le navigateur, sans synchronisation ni envoi de commande. Aucune modification Supabase, migration, RLS, authentification, Stripe ou secret.
+- Tests statiques V96 ajoutés ; build complet et suite Vitest à exécuter avec les dépendances installées.
+
+## V97 — Planning local des rendez-vous
+- Ajout d'un planificateur de créneaux dans l'espace professionnel vérifié.
+- Disponibilités hebdomadaires, proposition/confirmation/annulation, validation des dates et détection des chevauchements.
+- Stockage local par profil ; pas de synchronisation client ni inter-appareils.
+- Aucun changement de schéma ou migration.
+- Voir `CHANGELOG-V97.md` et `scripts/v97.test.mjs`.
+
+## V98 — Réservations partagées client / réparateur
+- Ajout des tables Supabase de disponibilités, fuseau horaire et rendez-vous.
+- Ajout de RPC serveur protégées pour consulter le planning, enregistrer les disponibilités, demander, confirmer, refuser et annuler un rendez-vous.
+- Les demandes client sont autorisées uniquement pour une intervention active liée à l'utilisateur connecté.
+- Les opérations concurrentes sont sérialisées par verrou transactionnel par réparateur ; les demandes et rendez-vous confirmés occupent le créneau.
+- L'espace professionnel vérifié gère les disponibilités et les demandes ; l'espace client peut demander et annuler un rendez-vous.
+- RLS activée, accès direct révoqué à `anon` et `authenticated`, RPC réservées à `service_role`.
+- Migration requise : `drizzle/migrations/0019_shared_appointments.sql`. Elle n'a pas été appliquée sur le Supabase réel.
+- Aucun e-mail/SMS/push, aucun déploiement et aucun test de build complet ne sont revendiqués.
+
+## V99 — 2026-12-04 — agenda hebdomadaire des rendez-vous
+- Remplacement de la liste simple par une vue agenda sur sept jours, avec navigation semaine précédente/suivante.
+- Ajout de filtres par statut (tous, à confirmer, confirmés, refusés, annulés).
+- Les horaires restent affichés dans le fuseau configuré pour le réparateur ; les actions existantes de confirmation, refus et annulation sont conservées.
+- Aucun changement de base de données, migration, RLS, authentification, Stripe ou secret.
+- Tests statiques V99 et régressions V84 à V98 : 76 tests réussis.
+- Build complet et suite Vitest non exécutés (dépendances absentes). La migration V98 reste à appliquer avant activation des réservations partagées en production.
+
+## V100 — Diagnostic client enrichi
+
+Le questionnaire guidé permet désormais de préciser l'impact concret sur l'utilisation de l'appareil et la fréquence du symptôme. Ces deux champs facultatifs sont ajoutés au résumé de diagnostic. Le parcours de devis existant, les validations et la soumission serveur restent inchangés. Aucun changement Supabase.
+
+
+## V101 — Présélection des réparateurs affinée
+- Le score tient compte de la catégorie, marque, panne et modèle, des spécialités déclarées, de la ville, du secteur postal à trois chiffres, du département et du volume d'interventions actives.
+- La présélection reste consultative ; l'affectation demeure une action distincte et manuelle.
+- Aucun calcul de distance routière/géographique ni de disponibilité en direct. Les tables V98 ne sont pas interrogées car l'application de la migration sur Supabase n'est pas confirmée.
+- Aucun changement de schéma, migration, RLS, authentification, paiement ou secret.
+- Tests statiques V101 ajoutés ; build complet non exécuté.
+
+## V102 — actualités dans l'espace client
+
+- Fil d'actualités ajouté à l'espace client : devis reçus et progression des interventions.
+- Les événements d'historique sont filtrés sur les interventions du client connecté.
+- Affichage limité aux 12 événements les plus récents.
+- Pas d'envoi externe (e-mail/SMS/push) et pas de notification de rendez-vous dans ce fil.
+- Aucun changement Supabase.
+
+## V103 — messagerie enrichie et parcours scientifique
+- Recherche locale dans les messages, copie de l'historique et réponses rapides ajoutées à la conversation existante.
+- Nouveau parcours scientifique dans `/formation` couvrant physique/électricité, analogique, numérique et mathématiques appliquées, avec calculateur pédagogique de loi d'Ohm.
+- Aucun ajout de pièces jointes, aucun changement de schéma serveur ou de migration.
+- Tests statiques V103 : 4 contrôles dédiés ; suite historique exécutée : 91 tests réussis.
+- Build complet non exécuté dans cet environnement.
+
+
+## V104 — 2026-12-04
+- Academy intégrée : 16 leçons (4 matières), suivi local, quiz 12 questions et 4 cas pratiques.
+- Messagerie : filtres d'affichage, recherche combinée, copie de la vue filtrée et 6 réponses rapides éditables.
+- Aucune migration Supabase. Progression Academy locale uniquement.
+- Contrôles automatisés : voir `scripts/v104.test.mjs`. Build complet non revendiqué.
+
+## V106 — Simulateur de diagnostic multi-appareils
+- Ajout de `DeviceDiagnosticSimulator` à `/formation`.
+- Scénarios guidés pour smartphones/tablettes, ordinateurs, téléviseurs, consoles et mobilité électrique.
+- Résultats formulés comme hypothèses qualitatives, contrôles prudents et escalade professionnelle.
+- Historique de simulation local, effaçable, non synchronisé.
+- Tests statiques V106 ajoutés ; aucune modification de schéma Supabase.
+
+
+## V107 — Assistant expert de réparation
+- Assistant de prédiagnostic intégré à `/formation`, avec huit fiches techniques pédagogiques et recherche locale.
+- Saisie du modèle, symptômes, observations, pièce envisagée et état de vérification de compatibilité.
+- Export de rapport texte, copie presse-papiers et sélection de photo locale sans transfert ni interprétation automatique.
+- Limites explicites : aucune consultation constructeur, aucune validation automatique de compatibilité, aucune analyse d’image IA.
+- Tests statiques V107 ajoutés. Build complet non garanti ; aucun déploiement ni changement de schéma.
+
+## Audit complémentaire V108 → V109 (4 décembre 2026)
+- Défaut confirmé : `src/routes/formation.tsx` existait et était référencé dans la navigation, mais `/formation` n'était pas déclaré dans `src/routeTree.gen.ts`. La page tombait donc sur la route 404. Corrigé dans V109.
+- Défaut de cohérence des tests : `scripts/v85.test.mjs` exigeait `.env.example`, absent de l'archive V108. Fichier d'exemple ajouté sans secret réel.
+- Saisie française du calculateur : les champs HTML `type=number` ne garantissaient pas une saisie décimale avec virgule. Passage à `inputMode=decimal` et normalisation contrôlée côté code.
+- Export TXT : révocation immédiate de l'URL Blob après `click()` remplacée par une révocation différée.
+- Copie : ajout d'un repli `execCommand` et d'un message d'état accessible.
+- Vérification statique uniquement : les dépendances ne sont pas présentes dans l'archive ; les commandes build/lint/Vitest nécessitent leur installation.
+
+- Calculateur loi d’Ohm : contrôle supplémentaire de cohérence entre U, R et I lorsque les trois valeurs sont fournies.
+
+### Résultats finaux V109
+- 127 tests Node de régression exécutés : 127 réussis, 0 échec.
+- 193 fichiers TypeScript/TSX transpilés pour contrôle de syntaxe : 0 erreur.
+- `src/lib/repair-analysis.ts` vérifié avec TypeScript strict : réussi.
+- Aucun bouton HTML natif sans attribut `type` détecté.
+- Archive ZIP contrôlée : intégrité confirmée.
+- Le contrôle de préproduction conserve 7 points à traiter et 0 erreur bloquante : domaine public `APP_URL`/`VITE_SITE_URL`, informations juridiques des quatre pages, et formulaire de contact direct désactivé.
+- Le contrôle TypeScript complet du projet et le build Vite n'ont pas pu être lancés : les dépendances du projet (`vite/client`, `vitest/globals`, etc.) ne sont pas installées dans l'environnement d'audit. Il serait incorrect de présenter cela comme un build validé.
+
+## Audit approfondi V109 → V110 (4 décembre 2026)
+
+### Corrections apportées
+- Ajout des scripts npm `test:v109`, `test:v110` et `test:regression` : les tests statiques V109 étaient présents mais pas exposés par `package.json`.
+- Ajout d'un test Vitest de correspondance de route pour `/formation`, en complément du test existant sur `/`.
+- Correction du badge textuel de version dans l'assistant expert : il affichait encore V108 dans le code V109.
+- Regroupement des imports du module `repair-analysis` dans le composant expert.
+
+### Contrôles effectués
+- 131 tests Node de régression : 131 réussis, 0 échec.
+- Tests V109 isolés : 4 réussis ; tests V110 isolés : 4 réussis.
+- 194 fichiers TypeScript/TSX sous `src` analysés syntaxiquement : 0 erreur et 0 import relatif/alias non résolu.
+- Imports relatifs et alias contrôlés ; les seules particularités d'import repérées sont les déclarations `.d.ts` et l'asset CSS `?url`, qui sont des résolutions attendues.
+- `src/lib/repair-analysis.ts` passe un contrôle TypeScript strict autonome.
+- Vérification des handlers serveur : les fonctions d'administration et de sécurité contrôlées appellent l'autorisation côté serveur ; les endpoints publics repérés correspondent aux parcours publics (annuaire vérifié, demande de réparation et reprise de devis par jeton).
+- Recherche des usages de secrets : aucune variable secrète Supabase/Stripe préfixée `VITE_` repérée dans `src`.
+- Comparaison de l'archive V108 et de V110 : aucun fichier `supabase/`, `drizzle/` ni flux Stripe n'a été modifié.
+- ZIP V110 : intégrité vérifiée après création.
+
+### Limites et points à régler avant production
+- `npm install` a expiré. Par conséquent, `vite build`, `eslint` et la suite Vitest ne sont pas exécutés ; le test de routage `/formation` est ajouté mais pas encore exécuté dans Vitest.
+- Le contrôle TypeScript complet est bloqué par l'absence des types `vite/client` et `vitest/globals` ; seul le module pur `repair-analysis.ts` a pu être contrôlé strictement.
+- Le préflight local conserve 7 avertissements : domaine définitif (`APP_URL`, `VITE_SITE_URL`), contenu juridique incomplet dans quatre pages et formulaire de contact direct désactivé. Il signale 0 erreur.
+- Les vérifications navigateur, les appels réels à Supabase/Stripe, les notifications externes et les flux de paiement ne sont pas testés ici.
+- Aucun changement Supabase, migration, schéma, RLS, authentification, Stripe, clé ou secret.
+
+
+## Passe V111 — vérification approfondie supplémentaire (4 décembre 2026)
+
+### Contrôles réellement exécutés
+- `node --test scripts/v*.test.mjs scripts/preflight.test.mjs` : 135 tests réussis, 0 échec.
+- `npm run test:v111` : 4 tests réussis, 0 échec.
+- `npm run test:preflight` : 6 tests réussis, 0 échec.
+- `npm run preflight` : 0 erreur bloquante, 7 points à traiter avant production (domaine public, 4 pages juridiques, formulaire de contact direct désactivé).
+- Analyse syntaxique TypeScript avec l'API du compilateur global : 193 fichiers TS/TSX, 0 erreur de syntaxe.
+- Analyse de 371 imports relatifs/alias : les deux seules résolutions particulières correspondent à un fichier de déclaration `.d.cts`/`.d.ts` généré et à l'import CSS `?url`, tous deux présents et attendus ; aucun module source manquant identifié.
+- Relecture ciblée des fonctions serveur d'administration, de gestion des interventions, de rendez-vous, de messagerie et de paiement : contrôles d'autorisation ou middleware d'authentification présents dans les handlers concernés.
+- Les fonctions de paiement vérifient le propriétaire de l'intervention/devis et vérifient l'état Stripe côté serveur avant de marquer le paiement comme payé.
+- Les fichiers du formulaire public valident les champs côté serveur et retéléchargent/inspectent les photos avant insertion.
+- Recherche des variables de secrets exposées au client : aucune clé privée `SERVICE_ROLE`, `SECRET_KEY` ou `PRIVATE_KEY` préfixée `VITE_` trouvée dans `src`.
+
+### Limites confirmées
+- `npm install --ignore-scripts --no-audit --no-fund --package-lock=false --prefer-offline` a de nouveau expiré ; `node_modules` reste absent.
+- `tsc --noEmit` s'arrête sur l'absence des types `vite/client` et `vitest/globals`. Le build Vite, ESLint et la suite Vitest ne sont donc pas validés.
+- L'URL de prévisualisation trouvée dans le projet (`https://fixfinder-repair-network.lovable.app`) n'a pas pu être ouverte depuis cet environnement : résolution DNS indisponible. Aucun test navigateur ou test connecté à l'hébergement n'est revendiqué.
+- Le formulaire public de demande reste exposé sans limitation anti-abus dédiée persistante côté serveur. Un simple limiteur mémoire local ne serait pas une protection fiable en hébergement distribué ; le correctif doit être conçu dans l'infrastructure/backend sans contourner les règles existantes.
+- La migration `drizzle/migrations/0019_shared_appointments.sql` est présente dans l'archive pour les rendez-vous partagés. Son application sur le projet Supabase réel n'est pas vérifiable depuis le ZIP ; ne pas activer ce parcours en production tant que son état n'est pas confirmé.
+
+### Périmètre
+- Cette passe ajoute uniquement un fichier de tests, une commande npm et de la documentation d'audit.
+- Aucun fichier `supabase/` ou `drizzle/`, aucune fonction RPC, aucune règle RLS, aucune clé, aucun secret, aucune configuration Stripe et aucun parcours de paiement n'ont été modifiés.
+- Aucun déploiement n'a été effectué.
+
+## Passe V112 — fiabilité des contrôles de préproduction (4 décembre 2026)
+
+- Correction d'un angle mort du préflight : une page juridique absente était ignorée ; les quatre pages requises sont maintenant signalées si elles manquent.
+- Ajout d'une alerte si `robots.txt` contient un `Disallow: /` global susceptible de bloquer l'exploration du site.
+- Ces deux contrôles sont des avertissements en local et des erreurs en mode strict/production.
+- Couverture de tests ajoutée dans `scripts/preflight.test.mjs` et `scripts/v112.test.mjs`.
+- Aucun fichier Supabase/Drizzle, migration, RPC, RLS, authentification, flux Stripe ou secret modifié.
+
+## Passe V113 — accessibilité et référencement de la page Formation (4 décembre 2026)
+
+- Correction d'un élément HTML `<main>` imbriqué dans le `<main>` global de l'application sur `/formation` ; remplacement par un conteneur neutre.
+- Ajout d'une URL canonique et des métadonnées Open Graph/Twitter cohérentes avec `siteUrl()`.
+- Ajout de la page publique `/formation` au sitemap ; les espaces privés et liens de reprise restent exclus.
+- Quatre tests de régression V113 ajoutés.
+- Aucun changement Supabase/Drizzle, migration, RLS, authentification, flux Stripe, clé ou secret.
+
+## Passe V114 — cohérence sitemap / routes (4 décembre 2026)
+
+- Le préflight compare les chemins du sitemap aux routes déclarées dans `src/routeTree.gen.ts` et signale une route indexée qui n'existe pas dans l'arbre de routage.
+- Le préflight contrôle la structure XML de base du sitemap et vérifie qu'il existe une balise `<loc>` pour chaque entrée `<url>`.
+- Deux tests dédiés couvrent une URL sans route et un XML incomplet ; trois tests V114 couvrent l'exposition et la documentation de ces contrôles.
+- Contrôles statiques uniquement : aucun appel HTTP au site publié et aucun build navigateur revendiqué.
+- Aucun changement Supabase/Drizzle, migration, RLS, authentification, Stripe, clé ou secret.
+
+
+## Passe V115 — formation et qualité des données locales
+
+RepairNow Academy passe de 4 à 8 domaines, 16 à 32 leçons, 12 à 24 questions et 4 à 8 études de cas. La progression locale est normalisée (identifiants connus, déduplication, bornes numériques) et les compteurs sont calculés depuis les données. Tests V115 dédiés. Les gains de performance runtime ne sont pas chiffrés sans build/Lighthouse. Aucun fichier Supabase/Drizzle ou Stripe n'a été modifié.
+
+Optimisation V115 de la page `/formation` : les six outils lourds passent en `React.lazy` et ne sont montés qu'à l'ouverture explicite de leur panneau. Le fallback est accessible (`role=status`). Le gain bundle réel reste à mesurer sur préproduction.
+
+## Passe V116 — performance opérationnelle et robustesse des exports (4 décembre 2026)
+
+- Le chronomètre et le tableau SLA n'exécutent plus de mises à jour périodiques lorsque l'onglet est masqué ; un rafraîchissement immédiat est déclenché au retour.
+- Les calculs de durée restent basés sur les horodatages absolus, donc la suspension de l'intervalle ne fausse pas le temps réellement écoulé.
+- Les exports CSV neutralisent les cellules susceptibles d'être interprétées comme formules par les tableurs, y compris si un marqueur est précédé d'espaces ou de caractères de contrôle.
+- L'URL Blob du téléchargement est révoquée après un délai court plutôt qu'immédiatement.
+- Tests statiques V116 ajoutés ; test unitaire Vitest ajouté pour les cellules CSV.
+- Aucun changement à RepairNow Academy, Supabase, Drizzle, migrations, RLS, RPC, authentification, secrets ou Stripe.
+- Aucun chiffre de gain de performance n'est revendiqué sans mesure navigateur. Build, ESLint, Vitest complet et Lighthouse restent à valider avec les dépendances installées.
+
+## Passe V117 — chargement à la demande de l'espace professionnel (4 décembre 2026)
+
+- Les modules Stock et réservations de pièces, Rentabilité fournisseurs, Outils commerciaux, Centre de connaissances, Planification et Suivi SLA sont découpés en imports `React.lazy` indépendants.
+- Chaque module n'est monté et son chunk n'est demandé qu'après ouverture explicite de son panneau. Le tableau de bord, les interventions et les devis restent utilisables sans charger ces outils.
+- Ajout d'un état de chargement accessible pour les chunks différés.
+- L'export CSV d'activité retarde la révocation de l'URL Blob afin de ne pas couper le démarrage du téléchargement.
+- Les tests V84, V93 et V97 ont été adaptés pour vérifier les nouveaux points d'entrée différés sans retirer leurs assertions métier ; trois tests V117 dédiés ajoutés.
+- Résultats : 162 tests Node réussis ; préflight sans erreur bloquante et 7 avertissements connus ; analyse syntaxique de 195 fichiers TypeScript/TSX sans erreur.
+- Les répertoires `supabase/` et `drizzle/` sont strictement identiques à V116. `RepairAcademy.tsx` et `routes/formation.tsx` sont inchangés.
+- Le build, ESLint, Vitest complet et le profilage Lighthouse n'ont pas pu être exécutés car `node_modules` est absent dans l'environnement. Aucun gain chiffré n'est revendiqué.

@@ -3,10 +3,12 @@ import { CheckCircle2, CircleHelp, FileText, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
 import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/seo-structured-data";
 
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/tarifs") }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'Tarifs', path: '/tarifs' }])) }],
     meta: [
       { title: "Tarifs et devis de réparation — RepairNow" },
       { name: "description", content: "La demande de devis RepairNow est gratuite et sans engagement. Découvrez comment les tarifs de réparation sont présentés avant de décider." },

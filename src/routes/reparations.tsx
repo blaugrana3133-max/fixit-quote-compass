@@ -8,6 +8,15 @@ import { matchesSearchQuery } from "@/lib/search";
 import { CATEGORIES as DEVICE_CATEGORIES } from "@/lib/catalog";
 import { siteUrl } from "@/lib/site-url";
 
+const REPAIR_FAQ = [
+  { question: "La demande de devis est-elle payante ?", answer: "Non. La demande de devis sur RepairNow est gratuite et sans engagement. Les réparateurs définissent leurs propres tarifs." },
+  { question: "Dois-je connaître précisément la panne ?", answer: "Non. Décrivez simplement les symptômes observés, ce qui s'est passé et depuis quand. Le diagnostic définitif peut nécessiter l'examen de l'appareil." },
+  { question: "Puis-je ajouter des photos ?", answer: "Oui. Des photos nettes peuvent aider à comprendre l'état extérieur de l'appareil. Évitez de montrer des données personnelles, numéros de série ou informations sensibles." },
+  { question: "Suis-je obligé d'accepter un devis ?", answer: "Non. Vous restez libre d'étudier les propositions et de décider si vous souhaitez donner suite." },
+] as const;
+
+const QUICK_SEARCHES = ["iPhone", "PS5", "Batterie", "Écran", "Lave-linge"];
+
 export const Route = createFileRoute("/reparations")({
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/reparations") }],
@@ -24,6 +33,14 @@ export const Route = createFileRoute("/reparations")({
             ],
           },
           {
+            "@type": "FAQPage",
+            mainEntity: REPAIR_FAQ.map(({ question, answer }) => ({
+              "@type": "Question",
+              name: question,
+              acceptedAnswer: { "@type": "Answer", text: answer },
+            })),
+          },
+          {
             "@type": "ItemList",
             name: "Catégories de réparation RepairNow",
             itemListOrder: "https://schema.org/ItemListUnordered",
@@ -38,8 +55,8 @@ export const Route = createFileRoute("/reparations")({
       }),
     }],
     meta: [
-    { title: "Catégories de réparation — RepairNow" },
-    { name: "description", content: "Décrivez à distance les problèmes de vos smartphones, tablettes, ordinateurs, consoles, télévisions et appareils du quotidien pour être orienté vers une solution adaptée." },
+    { title: "Réparation de vos appareils électroniques — Catégories | RepairNow" },
+    { name: "description", content: "Trouvez une solution pour votre smartphone, iPhone, Samsung, ordinateur, console, TV ou électroménager. Choisissez votre appareil et demandez un devis gratuit sans engagement." },
     { property: "og:title", content: "Nos catégories de réparation — RepairNow" },
     { property: "og:description", content: "Smartphone, ordinateur, console, télévision, électroménager et mobilité électrique : trouvez votre catégorie et préparez votre demande." },
     { property: "og:type", content: "website" },
@@ -114,6 +131,13 @@ function PReparations() {
         <div className="mx-auto max-w-xl">
           <label htmlFor="repair-search" className="mb-2 block text-sm font-semibold">Rechercher un appareil</label>
           <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input id="repair-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex. iPhone, PS5, batterie, lave-linge…" className="h-12 rounded-xl pl-10" aria-controls="repair-category-results" /></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Recherches rapides">
+            <span className="text-xs font-medium text-muted-foreground">Recherches rapides :</span>
+            {QUICK_SEARCHES.map((term) => (
+              <Button key={term} type="button" size="sm" variant={query.toLocaleLowerCase("fr-FR") === term.toLocaleLowerCase("fr-FR") ? "default" : "outline"} aria-pressed={query.toLocaleLowerCase("fr-FR") === term.toLocaleLowerCase("fr-FR")} onClick={() => setQuery(term)}>{term}</Button>
+            ))}
+            {query && <Button type="button" size="sm" variant="ghost" onClick={() => setQuery("")}>Tout afficher</Button>}
+          </div>
         </div>
         <p className="sr-only" role="status" aria-live="polite">{filtered.length} {filtered.length === 1 ? "catégorie trouvée" : "catégories trouvées"}</p>
         <div id="repair-category-results" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -132,6 +156,20 @@ function PReparations() {
         <p className="text-sm font-bold uppercase tracking-widest text-primary">Pannes fréquentes</p><h2 className="mt-2 text-2xl font-bold">Quel que soit le symptôme, commencez par le décrire.</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {COMMON.map(({icon: Icon,title,text}) => <div key={title} className="flex gap-3 rounded-2xl border bg-card p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5"/></span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{text}</p></div></div>)}
+        </div>
+      </section>
+      <section className="mt-14 rounded-3xl border bg-card p-6 sm:p-8" aria-labelledby="repair-faq-title">
+        <p className="text-sm font-bold uppercase tracking-widest text-primary">Questions fréquentes</p>
+        <h2 id="repair-faq-title" className="mt-2 text-2xl font-bold">Avant de demander votre devis</h2>
+        <div className="mt-5 divide-y divide-border">
+          {REPAIR_FAQ.map(({ question, answer }) => (
+            <details key={question} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold marker:content-none">
+                <span>{question}</span><span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true">+</span>
+              </summary>
+              <p className="pt-3 text-sm leading-7 text-muted-foreground">{answer}</p>
+            </details>
+          ))}
         </div>
       </section>
       <section className="mt-12 rounded-3xl bg-gradient-night p-7 text-center text-white sm:p-10"><h2 className="text-2xl font-bold">Vous ne savez pas d'où vient la panne ?</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-white/70">Expliquez ce que vous observez. Plus votre description est précise, plus les réparateurs pourront vous répondre utilement.</p><Button asChild size="lg" className="mt-6 bg-gradient-primary font-bold text-white"><Link to="/devis">Décrire mon problème <ArrowRight className="ml-2 size-4"/></Link></Button></section>

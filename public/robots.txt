@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 
-# Les routes privées et les liens de reprise portent leurs propres directives noindex.
-# Les laisser explorables permet aux moteurs de lire ces directives ; robots.txt ne protège
-# jamais les données et les contrôles d’accès de l’application restent indispensables.
+# Les pages privées déclarent noindex dans leurs métadonnées.
+# robots.txt ne remplace jamais les contrôles d’accès de l’application.
 Sitemap: https://fixfinder-repair-network.lovable.app/sitemap.xml

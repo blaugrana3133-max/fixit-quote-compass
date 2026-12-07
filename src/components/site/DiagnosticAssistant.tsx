@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n';
 import { generateDiagnostic } from '@/lib/diagnostic.functions';
 import { DIAGNOSTIC_PHOTO_BYTES, DIAGNOSTIC_PHOTO_LIMIT, type Diagnostic } from '@/lib/diagnostic-rules';
+import { buildRepairCopilotPlan } from '@/lib/repair-copilot';
 import { buildDiagnosticKnowledgeContext } from '@/lib/repair-knowledge';
 
 type Photo = { url: string; name: string };
@@ -68,6 +69,10 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  const copilotPlan = useMemo(
+    () => result ? buildRepairCopilotPlan({ description, safetyLevel: result.safety?.level ?? 'routine', brand: result.deviceReference?.brand, model: result.deviceReference?.model, category: result.deviceReference?.category, maxArticles: 3 }) : null,
+    [description, result],
+  );
   const knowledgeMatches = useMemo(
     () => result ? buildDiagnosticKnowledgeContext({ description, maxArticles: 3 }).articles : [],
     [description, result],
@@ -210,6 +215,22 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
               <p className="whitespace-pre-wrap">{result.diagnosis}</p>
               <p className="mt-2 text-sm font-medium text-primary">{t('ai.review')}</p>
             </div>
+            {result.safety && result.safety.level !== 'routine' && (
+              <section
+                className={`rounded-md border p-3 ${result.safety.level === 'stop' ? 'border-destructive/50 bg-destructive/5' : 'border-amber-500/40 bg-amber-500/5'}`}
+                role="alert"
+                aria-labelledby={`diagnostic-safety-${interventionId}`}
+              >
+                <h4 id={`diagnostic-safety-${interventionId}`} className="flex items-center gap-2 font-semibold">
+                  <ShieldAlert className="size-5 text-destructive" aria-hidden="true" />
+                  {result.safety.level === 'stop' ? 'Arrêt de sécurité recommandé' : 'Précautions de sécurité'}
+                </h4>
+                <p className="mt-1 text-xs text-muted-foreground">Signaux rapportés détectés automatiquement ; ils ne constituent pas une confirmation de panne.</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                  {result.safety.instructions.map((instruction, index) => <li key={`${index}-${instruction}`}>{instruction}</li>)}
+                </ul>
+              </section>
+            )}
             {result.evidence && (
               <section className="rounded-md border bg-background p-3">
                 <div className="flex items-center justify-between gap-3">
@@ -252,6 +273,61 @@ export function DiagnosticAssistant({ interventionId }: { interventionId: string
                     </li>
                   ))}
                 </ol>
+              </section>
+            )}
+            {copilotPlan && (
+              <section className="space-y-3 rounded-md border border-primary/30 bg-background p-3" aria-labelledby={`repair-copilot-${interventionId}`}>
+                <div>
+                  <h4 id={`repair-copilot-${interventionId}`} className="font-semibold">Copilote technique RepairNow</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Plan déterministe construit à partir des références métier affichées. Il guide les vérifications, ne confirme pas une panne et ne remplace pas la documentation fabricant.</p>
+                </div>
+                <p className="rounded-md bg-muted/50 p-3 text-sm">{copilotPlan.summary}</p>
+                <div className="rounded-md border p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h5 className="text-sm font-semibold">Identification et compatibilité modèle</h5>
+                    <span className="rounded-full border px-2 py-0.5 text-xs">{copilotPlan.modelValidation.status === 'complete' ? 'Marque + modèle renseignés' : 'Identification incomplète'}</span>
+                  </div>
+                  <p className="text-sm">Appareil déclaré : <strong>{copilotPlan.modelValidation.deviceLabel}</strong></p>
+                  <ul className="list-disc space-y-1 pl-5 text-sm">
+                    {copilotPlan.modelValidation.checks.map((item, index) => <li key={`model-validation-${index}`}>{item}</li>)}
+                  </ul>
+                  <p className="text-xs text-muted-foreground">{copilotPlan.modelValidation.limitation}</p>
+                </div>
+                {copilotPlan.checks.length > 0 && (
+                  <div>
+                    <h5 className="mb-2 text-sm font-semibold">Vérifications proposées</h5>
+                    <ol className="space-y-2">
+                      {copilotPlan.checks.map((item, index) => (
+                        <li key={`${item.source}-${item.text}`} className="rounded-md border p-2 text-sm">
+                          <span className="font-medium">Étape {index + 1}.</span> {item.text}
+                          <span className="mt-1 block text-xs text-muted-foreground">Référence : {item.source}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                {copilotPlan.mode === 'stop' && <p role="alert" className="text-sm font-medium text-destructive">Aucun test ni manipulation n’est proposé tant que l’alerte de sécurité n’est pas levée par une personne qualifiée.</p>}
+                {copilotPlan.questions.length > 0 && (
+                  <div>
+                    <h5 className="mb-1 text-sm font-semibold">Questions à clarifier</h5>
+                    <ul className="list-disc space-y-1 pl-5 text-sm">
+                      {copilotPlan.questions.map(item => <li key={`${item.source}-${item.text}`}>{item.text} <span className="text-xs text-muted-foreground">({item.source})</span></li>)}
+                    </ul>
+                  </div>
+                )}
+                {copilotPlan.records.length > 0 && (
+                  <div>
+                    <h5 className="mb-1 text-sm font-semibold">Éléments à consigner</h5>
+                    <ul className="list-disc space-y-1 pl-5 text-sm">
+                      {copilotPlan.records.map(item => <li key={`${item.source}-${item.text}`}>{item.text} <span className="text-xs text-muted-foreground">({item.source})</span></li>)}
+                    </ul>
+                  </div>
+                )}
+                {copilotPlan.references.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {copilotPlan.references.map(reference => <span key={reference.id} className="rounded-full border px-2 py-1 text-xs">{reference.title}</span>)}
+                  </div>
+                )}
               </section>
             )}
             {knowledgeMatches.length > 0 && (

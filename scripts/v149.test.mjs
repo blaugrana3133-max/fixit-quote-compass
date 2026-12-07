@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const root=new URL('../',import.meta.url);const read=p=>readFile(new URL(p,root),'utf8');
+const rules=await read('src/lib/growth-dashboard.ts');const view=await read('src/components/site/GrowthDashboard.tsx');const route=await read('src/routes/_authenticated/admin-professionnels.tsx');const functions=await read('src/lib/professional.functions.ts');const pkg=JSON.parse(await read('package.json'));
+test('V149 measures a 30-day request cohort',()=>{assert.match(rules,/30 \* 864e5/);assert.match(rules,/recentRequests/);});
+test('V149 builds a funnel from requests through assigned, quoted, accepted and paid stages',()=>{for(const stage of ['assigned','quoted','accepted','paid'])assert.match(rules,new RegExp(stage));assert.match(view,/Entonnoir de conversion/);});
+test('V149 counts only confirmed paid quote references',()=>{assert.match(rules,/payment\.status === 'paid'/);assert.match(rules,/paidQuoteIds/);});
+test('V149 highlights unassigned requests older than 24 hours',()=>{assert.match(rules,/864e5/);assert.match(rules,/unassignedOver24h/);});
+test('V149 flags active interventions without a quote after 72 hours',()=>{assert.match(rules,/72 \* 36e5/);assert.match(rules,/awaitingQuoteOver72h/);});
+test('V149 explicitly reports that acquisition channel is not collected',()=>{assert.match(rules,/sourceAttribution: 'not-collected'/);assert.match(view,/Aucun canal/);});
+test('V149 integrates growth analytics into the existing admin dashboard',()=>{assert.match(route,/GrowthDashboard/);assert.match(functions,/limit\(5000\)/);});
+test('V149 does not add schema migrations or automated marketing sends',()=>{assert.doesNotMatch(rules,/supabase|\.insert\(|\.update\(|stripe|sendEmail|sendSms/i);assert.doesNotMatch(view,/fetch\(|\.insert\(|\.update\(/);});
+test('V149 has a dedicated regression test script',()=>{assert.match(pkg.scripts['test:v149'],/scripts\/v149\.test\.mjs/);});

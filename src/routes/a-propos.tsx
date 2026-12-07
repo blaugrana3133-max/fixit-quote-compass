@@ -2,10 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/site/PageShell";
 import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/seo-structured-data";
 
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/a-propos") }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'À propos', path: '/a-propos' }])) }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },

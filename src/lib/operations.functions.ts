@@ -31,19 +31,60 @@ export const requestsDashboard = createServerFn({ method: 'GET' }).handler(async
   if (r.error) throw new Error('Demandes indisponibles.');
   const ids = (r.data ?? []).map(x => x.id);
   const [i, profiles] = await Promise.all([
-    ids.length ? db.from('repair_interventions').select('request_id,repairer_id,status,created_at').in('request_id', ids).order('created_at') : Promise.resolve({ data: [] as { request_id: string; repairer_id: string; status: string; created_at: string }[], error: null }),
+    ids.length ? db.from('repair_interventions').select('id,request_id,repairer_id,status,created_at').in('request_id', ids).order('created_at') : Promise.resolve({ data: [] as { id: string; request_id: string; repairer_id: string; status: string; created_at: string }[], error: null }),
     db.from('repairer_profiles').select('id,company,city,postal_code,specialties').eq('verified', true),
   ]);
   if (i.error || profiles.error) throw new Error('Données d’attribution indisponibles.');
+  const interventionIds = (i.data ?? []).map(item => item.id);
+  const history = interventionIds.length
+    ? await db.from('repair_intervention_history').select('intervention_id,status,created_at').in('intervention_id', interventionIds).order('created_at', { ascending: true }).limit(20000)
+    : { data: [] as { intervention_id: string; status: string; created_at: string }[], error: null };
+  if (history.error) throw new Error('Historique des interventions indisponible.');
+  const profileById = new Map((profiles.data ?? []).map(profile => [profile.id, profile]));
+  const historyByIntervention = new Map<string, { status: string; created_at: string }[]>();
+  for (const event of history.data ?? []) {
+    const events = historyByIntervention.get(event.intervention_id) ?? [];
+    events.push({ status: event.status, created_at: event.created_at });
+    historyByIntervention.set(event.intervention_id, events);
+  }
   const activeByRepairer = new Map<string, number>();
-  for (const intervention of i.data ?? []) if (['assigned', 'accepted', 'in_progress'].includes(intervention.status)) activeByRepairer.set(intervention.repairer_id, (activeByRepairer.get(intervention.repairer_id) ?? 0) + 1);
-  const verifiedRepairers = (profiles.data ?? []).map(profile => ({ ...profile, activeInterventions: activeByRepairer.get(profile.id) ?? 0 }));
-  return (r.data ?? []).map((x): DashboardRequest => ({
-    id: x.id, at: x.created_at,
-    status: [...(i.data ?? [])].reverse().find(v => v.request_id === x.id)?.status ?? x.status,
-    brand: x.brand, model: x.model, category: x.category, city: x.city,
-    recommendations: recommendRepairers({ category: x.category, brand: x.brand, model: x.model, issue: x.issue, city: x.city, postal_code: x.postal_code }, verifiedRepairers),
-  }));
+  const metricsByRepairer = new Map<string, { active: number; total: number; completed: number; declined: number }>();
+  for (const intervention of i.data ?? []) {
+    const metrics = metricsByRepairer.get(intervention.repairer_id) ?? { active: 0, total: 0, completed: 0, declined: 0 };
+    metrics.total += 1;
+    if (['assigned', 'accepted', 'in_progress'].includes(intervention.status)) {
+      metrics.active += 1;
+      activeByRepairer.set(intervention.repairer_id, (activeByRepairer.get(intervention.repairer_id) ?? 0) + 1);
+    }
+    if (intervention.status === 'completed') metrics.completed += 1;
+    if (intervention.status === 'declined') metrics.declined += 1;
+    metricsByRepairer.set(intervention.repairer_id, metrics);
+  }
+  const verifiedRepairers = (profiles.data ?? []).map(profile => {
+    const metrics = metricsByRepairer.get(profile.id) ?? { active: 0, total: 0, completed: 0, declined: 0 };
+    return { ...profile, activeInterventions: metrics.active, totalInterventions: metrics.total, completedInterventions: metrics.completed, declinedInterventions: metrics.declined };
+  });
+  const completedAssignments = (i.data ?? []).filter(item => item.status === 'completed').map(item => ({ request_id: item.request_id, repairer_id: item.repairer_id, status: item.status }));
+  const partnerProfiles = (profiles.data ?? []).map(profile => ({ id: profile.id, company: profile.company }));
+  const requests = (r.data ?? []).map((x): DashboardRequest => {
+    const latest = [...(i.data ?? [])].reverse().find(v => v.request_id === x.id);
+    const partner = latest ? profileById.get(latest.repairer_id) : undefined;
+    return {
+      id: x.id, at: x.created_at,
+      status: latest?.status ?? x.status,
+      brand: x.brand, model: x.model, category: x.category, city: x.city,
+      intervention: latest ? {
+        id: latest.id,
+        repairerId: latest.repairer_id,
+        repairerName: partner?.company ?? 'Partenaire',
+        status: latest.status,
+        createdAt: latest.created_at,
+        events: historyByIntervention.get(latest.id) ?? [],
+      } : null,
+      recommendations: recommendRepairers({ category: x.category, brand: x.brand, model: x.model, issue: x.issue, city: x.city, postal_code: x.postal_code }, verifiedRepairers),
+    };
+  });
+  return { requests, completedAssignments, partnerProfiles };
 });
 
 export const notificationPreferences = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => preferencesSchema.optional().parse(d)).handler(async ({ data, context }) => {

@@ -17,6 +17,7 @@ import { createResumeLink, revokeResumeLink } from "@/lib/quote-resume.functions
 import { useServerFn } from '@tanstack/react-start';
 import { useI18n } from '@/lib/i18n';
 import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/seo-structured-data";
 // Keep the optional guided questionnaire out of the initial quote-form chunk.
 const GuidedDiagnostic = lazy(() =>
   import('@/components/site/GuidedDiagnostic').then((module) => ({ default: module.GuidedDiagnostic })),
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/devis")({
   validateSearch: z.object({ category: z.string().optional() }),
   head: () => ({
     links: [{ rel: "canonical", href: siteUrl("/devis") }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: 'Demander un devis', path: '/devis' }])) }],
     meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
       { property: "og:image", content: siteUrl("/repairnow-logo.webp") },
       { property: "og:image:alt", content: "Logo RepairNow : panthère blanche et clé orange" },
@@ -41,6 +43,15 @@ export const Route = createFileRoute("/devis")({
 });
 
 const STEPS = ["Catégorie", "Marque", "Modèle", "Panne", "Description", "Coordonnées", "Récapitulatif"];
+const STEP_GUIDANCE = [
+  "Choisissez la famille de votre appareil pour orienter votre demande vers les réparateurs concernés.",
+  "Sélectionnez la marque indiquée sur l'appareil ou sur sa facture.",
+  "Précisez le modèle exact si possible : il aide à identifier les pièces et les compatibilités.",
+  "Choisissez le symptôme qui correspond le mieux. Vous pourrez apporter des précisions à l'étape suivante.",
+  "Une description concrète et quelques photos nettes peuvent aider les réparateurs à comprendre la panne.",
+  "Indiquez une adresse e-mail que vous consultez : elle permettra de vous recontacter au sujet de la demande.",
+  "Relisez les informations avant l'envoi. Votre demande ne part qu'après votre confirmation.",
+];
 type Photo = { path: string; name: string; preview: string };
 const MAX_PHOTOS = 5;
 const BRAND_DIRECTORY = buildBrandDirectory(CATEGORIES);
@@ -289,6 +300,10 @@ function QuotePage() {
         </div>
       )}
       <Progress value={((step + 1) / 7) * 100} aria-label={`Progression du formulaire : étape ${step + 1} sur 7`} className="mt-4 h-2" />
+      <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm" role="note" aria-live="polite" data-testid="quote-step-guidance">
+        <p className="font-semibold">{step === 6 ? "Dernière vérification" : `Conseil — ${STEPS[step]}`}</p>
+        <p className="mt-1 text-muted-foreground">{STEP_GUIDANCE[step]}</p>
+      </div>
       <ol className="mt-4 hidden gap-2 sm:flex">
         {STEPS.map((s, i) => (
           <li key={s} className={cn("flex-1 text-center text-xs font-medium", i <= step ? "text-primary" : "text-muted-foreground")}>{s}</li>
@@ -348,6 +363,15 @@ function QuotePage() {
             <Suspense fallback={<div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground" role="status">Chargement du diagnostic guidé…</div>}>
               <GuidedDiagnostic onApply={(summary) => setDescription(current => current.trim() ? `${current.trim()}\n\n${summary}`.slice(0, 2000) : summary.slice(0, 2000))} />
             </Suspense>
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
+              <p className="font-medium">Pour aider au diagnostic, pensez à préciser :</p>
+              <ul className="mt-2 grid gap-1 text-muted-foreground sm:grid-cols-2">
+                <li>• Depuis quand le problème existe</li>
+                <li>• Ce qui se passe exactement</li>
+                <li>• Les circonstances d'apparition</li>
+                <li>• Les messages ou codes d'erreur</li>
+              </ul>
+            </div>
             <Textarea id="desc" aria-invalid={!!errors.description} aria-describedby={errors.description ? "desc-error" : undefined} rows={6} maxLength={2000} value={description} onChange={(e) => { setDescription(e.target.value); setErrors((current) => ({ ...current, description: undefined })); }} placeholder="Depuis quand ? Dans quelles circonstances ? Avez-vous déjà tenté une réparation ?" className="text-base" />
             <p className="text-right text-xs text-muted-foreground">{description.length}/2000</p>
             <FieldError id="desc-error" msg={errors.description} />
@@ -390,6 +414,16 @@ function QuotePage() {
               ))}
               <div className="rounded-xl bg-muted p-3 sm:col-span-2"><dt className="text-muted-foreground">Description</dt><dd className="whitespace-pre-wrap">{description}</dd></div>
             </dl>
+            <div className="rounded-xl border p-4 text-sm" data-testid="quote-review-checklist">
+              <p className="font-semibold">Votre demande est-elle prête ?</p>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                <li className="flex items-center gap-2"><CheckCircle2 className="size-4 text-success" /> Appareil et modèle renseignés</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="size-4 text-success" /> Panne et description renseignées</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="size-4 text-success" /> Coordonnées de contact renseignées</li>
+                <li className="flex items-center gap-2">{photos.length > 0 ? <CheckCircle2 className="size-4 text-success" /> : <ImagePlus className="size-4 text-muted-foreground" />} Photos facultatives : {photos.length} ajoutée(s)</li>
+              </ul>
+              <p className="mt-3 text-xs text-muted-foreground">Les photos ne sont pas obligatoires. Vérifiez surtout l'exactitude de votre e-mail et de la description.</p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={copySummary}><Copy className="mr-2 size-4" /> Copier le récapitulatif</Button>
               <Button type="button" variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-2 size-4" /> Imprimer</Button>

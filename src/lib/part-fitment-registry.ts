@@ -213,6 +213,55 @@ export interface PartSourceCoverageRecord {
   note: string;
 }
 
+export type PartCoverageFreshness = 'current' | 'stale' | 'future' | 'unknown';
+
+export interface PartSourceCoverageSearchResult {
+  record: PartSourceCoverageRecord;
+  freshness: PartCoverageFreshness;
+  match: 'exact-reference' | 'exact-model-code' | 'exact-model' | 'text';
+}
+
+function normalizeCoverageSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function coverageFreshness(checkedOn: string, now: Date): PartCoverageFreshness {
+  if (!isRealIsoDate(checkedOn)) return 'unknown';
+  const checkedAt = Date.parse(`${checkedOn}T00:00:00.000Z`);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (checkedAt > today) return 'future';
+  return today - checkedAt > 365 * 24 * 60 * 60 * 1000 ? 'stale' : 'current';
+}
+
+/** Search the locally documented coverage records without inferring cross-model fitment. */
+export function searchPartSourceCoverage(
+  query: string,
+  records: readonly PartSourceCoverageRecord[] = VERIFIED_PART_SOURCE_COVERAGE,
+  now = new Date(),
+): PartSourceCoverageSearchResult[] {
+  const normalized = normalizeCoverageSearch(query);
+  const terms = normalized.split(' ').filter(Boolean);
+  if (!terms.length) return records.map(record => ({ record, freshness: coverageFreshness(record.checkedOn, now), match: 'text' }));
+
+  const results: PartSourceCoverageSearchResult[] = [];
+  for (const record of records) {
+    const model = normalizeCoverageSearch(record.model);
+    const modelCode = normalizeCoverageSearch(record.modelCode);
+    const partNumbers = normalizeCoverageSearch(record.partNumber ?? '');
+    const haystack = normalizeCoverageSearch([
+      record.brand, record.model, record.modelCode, ...(record.partFamilies ?? []),
+      record.partNumber ?? '', record.partDescription ?? '', record.sourceTitle, record.note,
+    ].join(' '));
+    if (!terms.every(term => haystack.includes(term))) continue;
+    const match: PartSourceCoverageSearchResult['match'] = partNumbers === normalized ? 'exact-reference'
+      : modelCode === normalized ? 'exact-model-code'
+      : model === normalized ? 'exact-model' : 'text';
+    results.push({ record, freshness: coverageFreshness(record.checkedOn, now), match });
+  }
+  const priority = { 'exact-reference': 0, 'exact-model-code': 1, 'exact-model': 2, text: 3 } as const;
+  return results.sort((a, b) => priority[a.match] - priority[b.match] || a.record.brand.localeCompare(b.record.brand, 'fr') || a.record.model.localeCompare(b.record.model, 'fr'));
+}
+
 /**
  * Première vague de correspondances et de périmètres explicitement visibles dans des sources publiques.
  * Les références ne sont renseignées que lorsque la source affiche réellement le numéro.

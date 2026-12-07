@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import ts from '/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js';
+const source = await readFile(new URL('../src/lib/acquisition-campaigns.ts', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const sandbox = { exports: {}, URL, Error }; vm.runInNewContext(compiled, sandbox);
+const { buildCampaignUrl, readCampaignAttribution } = sandbox.exports;
+const root=new URL('../',import.meta.url);const read=p=>readFile(new URL(p,root),'utf8');
+test('V150 builds campaign links with normalized UTM parameters',()=>{const url=new URL(buildCampaignUrl({destination:'https://repairnow.fr/devis',source:'Google',medium:'CPC',campaign:'Lancement-2026'}));assert.equal(url.searchParams.get('utm_source'),'google');assert.equal(url.searchParams.get('utm_medium'),'cpc');assert.equal(url.searchParams.get('utm_campaign'),'lancement-2026');});
+test('V150 preserves existing destination query parameters',()=>{const url=new URL(buildCampaignUrl({destination:'https://repairnow.fr/devis?ref=home',source:'instagram',medium:'social',campaign:'ete'}));assert.equal(url.searchParams.get('ref'),'home');assert.equal(url.searchParams.get('utm_source'),'instagram');});
+test('V150 rejects non-http destinations and unsafe UTM values',()=>{assert.throws(()=>buildCampaignUrl({destination:'javascript:alert(1)',source:'x',medium:'cpc',campaign:'a'}));assert.throws(()=>buildCampaignUrl({destination:'https://repairnow.fr',source:'google ads',medium:'cpc',campaign:'a'}));});
+test('V150 classifies paid, social, organic and referral campaigns',()=>{assert.equal(readCampaignAttribution('https://repairnow.fr/?utm_source=google&utm_medium=cpc').channel,'publicité');assert.equal(readCampaignAttribution('https://repairnow.fr/?utm_source=instagram&utm_medium=social').channel,'réseaux sociaux');assert.equal(readCampaignAttribution('https://repairnow.fr/?utm_source=google&utm_medium=organic').channel,'référencement naturel');assert.equal(readCampaignAttribution('https://repairnow.fr/?utm_source=partner&utm_medium=referral').channel,'partenaire / recommandation');});
+test('V150 does not claim that request-level source storage is already active',async()=>{const view=await read('src/components/site/AcquisitionCampaignTools.tsx');assert.match(view,/ne sont pas encore enregistrées avec les demandes/);assert.match(view,/Aucune donnée marketing n’est inventée/);});
+test('V150 adds campaign tools to the existing growth dashboard without database writes',async()=>{const view=await read('src/components/site/GrowthDashboard.tsx');const tools=await read('src/components/site/AcquisitionCampaignTools.tsx');assert.match(view,/AcquisitionCampaignTools/);assert.doesNotMatch(tools,/supabase|\.insert\(|\.update\(/i);});

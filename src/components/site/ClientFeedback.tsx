@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Star, Award, MessageSquareHeart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { createPartnerReviewBundle } from '@/lib/partner-reputation';
 import { Textarea } from '@/components/ui/textarea';
 import { CUSTOMER_FEEDBACK_STORAGE_KEY, FEEDBACK_REWARD_POINTS, feedbackPrivacyWarnings, parseCustomerFeedback, saveCustomerFeedback, summarizeCustomerFeedbackQuality, summarizeCustomerLoyalty, type CustomerFeedback } from '@/lib/customer-loyalty';
 
-export function ClientFeedback({ requestId, device, eligibleRequestIds }: { requestId: string; device: string; eligibleRequestIds: string[] }) {
+export function ClientFeedback({ requestId, device, eligibleRequestIds, repairerId }: { requestId: string; device: string; eligibleRequestIds: string[]; repairerId?: string }) {
   const [rows, setRows] = useState<CustomerFeedback[]>([]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -34,12 +35,25 @@ export function ClientFeedback({ requestId, device, eligibleRequestIds }: { requ
       rating,
       comment: comment.trim().slice(0, 1000),
       createdAt: new Date().toISOString(),
+      ...(repairerId ? { repairerId } : {}),
     });
     try { window.localStorage.setItem(CUSTOMER_FEEDBACK_STORAGE_KEY, JSON.stringify(next)); }
     catch { setSaved(false); setStorageError(true); return; }
     setRows(next);
     setStorageError(false);
     setSaved(true);
+  }
+
+  function exportReviews() {
+    const bundle = createPartnerReviewBundle(rows);
+    if (!bundle.reviews.length) return;
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `repairnow-avis-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   if (!ready) return null;
@@ -55,6 +69,7 @@ export function ClientFeedback({ requestId, device, eligibleRequestIds }: { requ
     </form>}
     <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm"><span className="inline-flex items-center gap-2 font-medium"><Award className="size-4 text-primary"/>{loyalty.points} points fidélité</span><span className="text-muted-foreground">{loyalty.reviews} avis · Note moyenne {loyalty.averageRating || '—'}/5</span></div>
     {quality.sampleSufficientForThemes && quality.recurringThemes.length > 0 && <div className="space-y-1 rounded-lg bg-muted/50 p-3"><p className="text-sm font-medium">Thèmes qui reviennent dans vos avis</p><ul className="flex flex-wrap gap-2">{quality.recurringThemes.map(theme => <li key={theme.id} className="rounded-full border px-2 py-1 text-xs">{theme.label} · {theme.mentions}</li>)}</ul><p className="text-xs text-muted-foreground">Repérage automatique par mots-clés, à interpréter avec prudence.</p></div>}
-    <p className="text-xs text-muted-foreground">+{FEEDBACK_REWARD_POINTS} points par avis envoyé. Avis et indicateurs conservés uniquement dans le navigateur de cet appareil : ils ne sont ni transmis au réparateur, ni publiés, ni synchronisés. Les thèmes sont des indices automatiques, pas une évaluation vérifiée du professionnel.</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><p className="text-xs text-muted-foreground">Export manuel pour l'administration (fichier JSON).</p><Button type="button" variant="outline" size="sm" onClick={exportReviews} disabled={!rows.some(row => row.repairerId)}>Exporter mes avis attribués</Button></div>
+    <p className="text-xs text-muted-foreground">+{FEEDBACK_REWARD_POINTS} points par avis envoyé. Avis conservés uniquement dans le navigateur de cet appareil. Pour les analyser dans l'administration, exportez ce fichier puis importez-le manuellement. Ils ne sont ni transmis au réparateur, ni publiés, ni synchronisés automatiquement. Les avis importés restent déclaratifs et ne constituent pas une preuve indépendante de l'identité de leur auteur.</p>
   </section>;
 }

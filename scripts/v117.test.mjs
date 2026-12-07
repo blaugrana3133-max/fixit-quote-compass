@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('V117 découpe les outils lourds de l’espace professionnel en modules différés', async () => {
   const source = await read('src/components/site/ProfessionalWorkspace.tsx');
-  for (const moduleName of ['PartsInventory', 'ProfessionalBusinessTools', 'SuppliersProfitability', 'InterventionSlaDashboard', 'AppointmentPlanner', 'RepairKnowledgeBase']) {
+  for (const moduleName of ['PartsInventory', 'ProfessionalBusinessTools', 'InterventionSlaDashboard', 'AppointmentPlanner', 'RepairKnowledgeBase']) {
     assert.ok(source.includes(`const ${moduleName} = lazy(() =>`), `${moduleName} doit être chargé via lazy()`);
     assert.ok(!source.includes(`import { ${moduleName} } from`), `${moduleName} ne doit pas être importé statiquement`);
   }
@@ -19,7 +19,7 @@ test('V117 découpe les outils lourds de l’espace professionnel en modules dif
 test('V117 ne monte pas les panneaux professionnels avant ouverture explicite', async () => {
   const source = await read('src/components/site/ProfessionalWorkspace.tsx');
   assert.match(source, /DeferredWorkspacePanel title="Stock et réservations de pièces"/);
-  assert.match(source, /DeferredWorkspacePanel title="Rentabilité fournisseurs"/);
+  assert.doesNotMatch(source, /DeferredWorkspacePanel title="Rentabilité fournisseurs"/);
   assert.match(source, /DeferredWorkspacePanel title="Outils commerciaux et planning"/);
   assert.match(source, /DeferredWorkspacePanel title="Planification des rendez-vous"/);
   assert.match(source, /DeferredWorkspacePanel title="Suivi des délais et SLA"/);

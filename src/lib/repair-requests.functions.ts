@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { CATEGORIES, ISSUES } from "./catalog";
 import { getPhotoValidationError, MAX_PHOTO_BYTES, photoExtensionForMime } from "./quote-draft";
+import { areRepairRequestPhotoPathsEqual } from "./repair-request-rules";
 
 export const repairRequestSchema = z.object({
   category: z.string().refine((v) => CATEGORIES.some((c) => c.slug === v), "Catégorie invalide"),
@@ -32,6 +33,41 @@ export const submitRepairRequest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => repairRequestSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // A client can lose the response after the database committed the request.
+    // Recognize an exact retry for ten minutes so refreshing/retrying does not
+    // create a second repair request. This is deliberately best-effort: no
+    // database constraint or schema change is introduced.
+    const duplicateSince = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    let duplicateQuery = supabaseAdmin
+      .from("repair_requests")
+      .select("id,photo_paths")
+      .eq("category", data.category)
+      .eq("brand", data.brand)
+      .eq("model", data.model)
+      .eq("issue", data.issue)
+      .eq("description", data.description)
+      .eq("full_name", data.fullName)
+      .eq("email", data.email.toLowerCase())
+      .eq("city", data.city)
+      .eq("postal_code", data.postalCode)
+      .gte("created_at", duplicateSince)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    const { data: recentRequests, error: duplicateLookupError } = data.phone
+      ? await duplicateQuery.eq("phone", data.phone)
+      : await duplicateQuery.is("phone", null);
+    if (duplicateLookupError) {
+      console.warn("repair_request duplicate lookup unavailable", duplicateLookupError.message);
+    } else {
+      const duplicate = recentRequests?.find((candidate) =>
+        areRepairRequestPhotoPathsEqual(candidate.photo_paths, data.photoPaths),
+      );
+      if (duplicate) {
+        console.info("repair_request retry recognized", duplicate.id);
+        return { id: duplicate.id };
+      }
+    }
 
     // Re-check every uploaded object on the server. Browser-side validation is
     // only a convenience and can be bypassed by calling this endpoint directly.
