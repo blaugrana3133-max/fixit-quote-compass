@@ -13,7 +13,7 @@ export const SEO_ROUTES = [
   { path: '/formation', changefreq: 'monthly', priority: '0.7' },
 ];
 
-const FALLBACK_ORIGIN = 'https://fixfinder-repair-network.lovable.app';
+const FALLBACK_ORIGIN = 'https://fixit-quote-compass.lovable.app';
 
 export function resolveSiteOrigin(value = process.env.VITE_SITE_URL) {
   const raw = (value || FALLBACK_ORIGIN).trim().replace(/\/+$/, '');

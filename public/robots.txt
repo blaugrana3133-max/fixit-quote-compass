@@ -3,4 +3,4 @@ Allow: /
 
 # Les pages privées déclarent noindex dans leurs métadonnées.
 # robots.txt ne remplace jamais les contrôles d’accès de l’application.
-Sitemap: https://fixfinder-repair-network.lovable.app/sitemap.xml
+Sitemap: https://fixit-quote-compass.lovable.app/sitemap.xml

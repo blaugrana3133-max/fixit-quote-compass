@@ -5,7 +5,7 @@
  * n'a pas été configuré.
  */
 const configuredOrigin = import.meta.env.VITE_SITE_URL?.trim();
-const fallbackOrigin = "https://fixfinder-repair-network.lovable.app";
+const fallbackOrigin = "https://fixit-quote-compass.lovable.app";
 
 export const SITE_ORIGIN = (configuredOrigin || fallbackOrigin).replace(/\/+$/, "");
 

@@ -34,7 +34,7 @@ describe('time tracking helpers', () => {
     }, '2026-01-01T00:00:02.000Z')!;
     const csv = timeEntriesCsv([entry], new Map([['job-1', '+SUM(1,2)']]));
     expect(csv).toContain("\"'+SUM(1,2)\"");
-    expect(csv).toContain("\"' =HYPERLINK(\"\"https://example.invalid\"\")\"");
+    expect(csv).toContain("\"'=HYPERLINK(\"\"https://example.invalid\"\")\"");
   });
 });
 

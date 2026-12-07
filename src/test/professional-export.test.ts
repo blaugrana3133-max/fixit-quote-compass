@@ -11,7 +11,7 @@ describe('professional activity export', () => {
   it('neutralizes spreadsheet formulas from untrusted values', () => {
     const csv = activityRowsCsv([{ reference: '=HYPERLINK("https://example.test")', createdAt: '', status: '+cmd', device: '@SUM(1,1)' }]);
     expect(csv).toContain("'=HYPERLINK(");
-    expect(csv).toContain("'+cmd'");
+    expect(csv).toContain('"\'+cmd"');
     expect(csv).toContain("'@SUM(");
   });
   it('handles empty exports', () => {
